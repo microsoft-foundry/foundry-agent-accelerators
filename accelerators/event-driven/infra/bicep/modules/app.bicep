@@ -8,6 +8,8 @@ param imageName string
 param logAnalyticsId string
 param storageName string
 param tableEndpoint string
+param evidenceBlobEndpoint string
+param evidenceContainerName string
 param eventGridTopicName string
 param eventGridEndpoint string
 param serviceBusName string
@@ -32,9 +34,18 @@ var roles = {
   eventGridSender: 'd5a91429-5739-47e2-a06b-3470a27159e7'
   serviceBusReceiver: '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0'
   azureAiUser: '53ca6127-db72-4b80-b1b0-d745d6d5456d'
+  blobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 }
 
 resource storage 'Microsoft.Storage/storageAccounts@2024-01-01' existing = { name: storageName }
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2024-01-01' existing = {
+  parent: storage
+  name: 'default'
+}
+resource evidenceContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2024-01-01' existing = {
+  parent: blobService
+  name: evidenceContainerName
+}
 resource topic 'Microsoft.EventGrid/topics@2025-02-15' existing = { name: eventGridTopicName }
 resource sb 'Microsoft.ServiceBus/namespaces@2024-01-01' existing = { name: serviceBusName }
 resource account 'Microsoft.CognitiveServices/accounts@2026-09-01' existing = { name: accountName }
@@ -68,6 +79,12 @@ resource tableRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(storage.id, identity.id, roles.tableContributor)
   scope: storage
   properties: { principalId: identity.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.tableContributor) }
+}
+
+resource evidenceBlobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(evidenceContainer.id, identity.id, roles.blobDataContributor)
+  scope: evidenceContainer
+  properties: { principalId: identity.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.blobDataContributor) }
 }
 
 resource egRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -143,6 +160,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             { name: 'AZURE_TENANT_ID', value: tenant().tenantId }
             { name: 'TABLE_ENDPOINT', value: tableEndpoint }
+            { name: 'EVIDENCE_BLOB_ENDPOINT', value: evidenceBlobEndpoint }
+            { name: 'EVIDENCE_BLOB_CONTAINER', value: evidenceContainerName }
             { name: 'EG_TOPIC_ENDPOINT', value: eventGridEndpoint }
             { name: 'SB_NAMESPACE', value: '${serviceBusName}.servicebus.windows.net' }
             { name: 'SB_QUEUE', value: queueName }

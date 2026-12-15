@@ -6,6 +6,8 @@ uvicorn[standard]==0.56.0; python_version >= "3.11"
 httpx==0.29.0
 azure-identity>=1.27.1
 azure-data-tables>=12.7.0
+azure-storage-blob>=12.27.0
 azure-eventgrid>=4.22.1
 azure-servicebus>=7.15.0
+python-multipart>=0.0.20
 pyjwt[crypto]>=2.15.1

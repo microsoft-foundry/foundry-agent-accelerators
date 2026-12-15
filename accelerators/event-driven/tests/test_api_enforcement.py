@@ -4,6 +4,8 @@ These drive the claims pack's demo records, so they run while `claims` is active
 checked for whichever pack is active by tests/test_scenarios.py::test_active_pack_api_contract."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+import hashlib
+import json
 from threading import Event
 
 import pytest
@@ -173,9 +175,29 @@ def test_unclassified_user_cannot_bypass_high_impact_approval(c):
 
 def test_ticket_unique_per_claim_and_route(c):
     cid = submit(c, "s5_injury")[0]
-    t1 = c.post(f"/claims/{cid}/tickets", json={"route": "standard_adjuster", "brief": {}}, headers={"Idempotency-Key": "t1"})
-    t2 = c.post(f"/claims/{cid}/tickets", json={"route": "standard_adjuster", "brief": {}}, headers={"Idempotency-Key": "t2"})
+    t1 = c.post(f"/claims/{cid}/tickets", json={"route": "standard_adjuster", "brief": {"summary": "Original"}},
+                headers={"Idempotency-Key": "t1"})
+    t2 = c.post(f"/claims/{cid}/tickets", json={"route": "standard_adjuster", "brief": {"summary": "Refreshed"}},
+                headers={"Idempotency-Key": "t2"})
     assert t1.json()["id"] == t2.json()["id"] and t2.status_code == 200
+    assert t2.json()["brief"]["summary"] == "Refreshed"
+    assert t2.json()["created_at"] == t1.json()["created_at"]
+    assert "ticket_updated" in {e["kind"] for e in c.get(f"/claims/{cid}/audit").json()["events"]}
+
+
+def test_ticket_refresh_does_not_replace_a_brief_after_human_feedback(c):
+    cid = submit(c, "s7_missing_info")[0]
+    original = c.post(f"/claims/{cid}/tickets", json={"route": "needs_info", "brief": {"summary": "Original"}},
+                      headers={"Idempotency-Key": "t1"}).json()
+    c.post(f"/tickets/{original['id']}/feedback", json={"rating": "correct"})
+
+    refreshed = c.post(f"/claims/{cid}/tickets",
+                       json={"route": "needs_info", "brief": {"summary": "New facts"}},
+                       headers={"Idempotency-Key": "t2"})
+
+    assert refreshed.status_code == 200
+    assert refreshed.json()["brief"]["summary"] == "Original"
+    assert refreshed.json()["feedback"]["rating"] == "correct"
 
 
 def test_ticket_feedback_records_suggested_route_without_moving_ticket(c):
@@ -767,6 +789,103 @@ def test_evidence_content_requires_personal_read_access(c, monkeypatch):
     assert detail["id"] == cid and detail["personal_details_hidden"]
     assert "evidence_status" not in detail and "evidence" not in detail
     assert "evidence" not in context and "evidence" not in context["claim"]
+
+
+def test_document_file_is_stored_with_provenance_without_exposing_blob_path(c):
+    cid = submit(c, "s4_rear_end")[0]
+    content = b"%PDF-1.7 synthetic estimate"
+    response = c.post(
+        f"/claims/{cid}/documents",
+        data={"doc_type": "repair_estimate", "doc_id": "DOC-UPLOAD-1", "pages": "1",
+              "fields": json.dumps({"estimate_amount": {"value": 440, "confidence": 0.97, "page": 1}})},
+        files={"file": ("estimate.pdf", content, "application/pdf")},
+    )
+
+    assert response.status_code == 200
+    entry = api.get_claim(cid)["evidence"][-1]
+    blob_path = entry["blob"]
+    assert api.evidence_blobs.blobs[blob_path] == (content, "application/pdf", entry["sha256"])
+    assert entry["sha256"] == hashlib.sha256(content).hexdigest()
+    detail = c.get(f"/claims/{cid}").json()
+    assert "blob" not in detail["evidence"][-1]
+    assert "blob" not in str(c.get(f"/claims/{cid}/context").json())
+
+
+def test_document_upload_removes_unattached_blob_after_concurrent_duplicate(c, monkeypatch):
+    cid = submit(c, "s4_rear_end")[0]
+    doc_id = "DOC-RACE-1"
+    content = b"%PDF-1.7 synthetic estimate"
+    doc = api.EvidenceDocIn.model_validate({
+        **_quote(0.97, doc_id),
+        "sha256": hashlib.sha256(content).hexdigest(),
+    })
+    entry = api.evidence_entries([doc], "concurrent submitter")[0][0]
+    existing_blobs = set(api.evidence_blobs.blobs)
+    original_mutate = api.mutate_claim
+
+    def concurrent_mutate(claim_id, update):
+        if claim_id != cid:
+            return original_mutate(claim_id, update)
+
+        def attach_concurrent_entry(record):
+            api.attach_evidence(record, [entry])
+            update(record)
+
+        return original_mutate(claim_id, attach_concurrent_entry)
+
+    monkeypatch.setattr(api, "mutate_claim", concurrent_mutate)
+    response = c.post(
+        f"/claims/{cid}/documents",
+        data={"doc_type": "repair_estimate", "doc_id": doc_id, "pages": "1",
+              "fields": json.dumps({"estimate_amount": {"value": 440, "confidence": 0.97, "page": 1}})},
+        files={"file": ("estimate.pdf", content, "application/pdf")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["duplicates"] == [doc_id]
+    assert set(api.evidence_blobs.blobs) == existing_blobs
+
+
+def test_document_received_retriages_once_for_needs_info_claim(c, monkeypatch):
+    cid = submit(c, "s7_missing_info")[0]
+    _needs_info(c, cid)
+    assert api.DOCUMENTS_ON_ARRIVAL == "retriage"
+    assert api.get_claim(cid)["status"] == "needs_info"
+    published = []
+    dispatches = []
+    monkeypatch.setattr(api, "publish", lambda type_, claim_id, **data:
+                        published.append((type_, claim_id, data)) or data.get("event_id", "local-event"))
+    monkeypatch.setattr(api, "dispatch_to_routine", lambda claim_id, payload:
+                        dispatches.append((claim_id, payload)) or {"dispatch_id": "dispatch-1"})
+
+    response = c.post(f"/claims/{cid}/documents", json={"documents": [_quote(0.97, "DOC-RETRY-1")]})
+    assert response.status_code == 200
+    event_type, event_claim, event_data = published[-1]
+    assert event_type == f"{api.EVENT_PREFIX}.DocumentReceived" and event_claim == cid
+    assert event_data["documentIds"] == ["DOC-RETRY-1"] and not event_data["atSubmission"]
+    message = {"id": "document-event-1", "type": event_type,
+               "data": {"claimId": cid, **event_data}}
+
+    assert api.handle_message(message) == "dispatched"
+    assert api.handle_message(message) == "duplicate"
+    assert len(dispatches) == 1
+    assert dispatches[0][1]["event"] == "document_received"
+    assert dispatches[0][1]["documentIds"] == ["DOC-RETRY-1"]
+    assert api.get_claim(cid)["status"] == "triaging"
+
+
+def test_document_received_respects_diary_mode(c, monkeypatch):
+    cid = submit(c, "s7_missing_info")[0]
+    _needs_info(c, cid)
+    monkeypatch.setattr(api, "DOCUMENTS_ON_ARRIVAL", "diary")
+    dispatches = []
+    monkeypatch.setattr(api, "dispatch_to_routine", lambda *args: dispatches.append(args))
+    message = {"id": "document-event-diary", "type": f"{api.EVENT_PREFIX}.DocumentReceived",
+               "data": {"claimId": cid, "documentIds": ["DOC-DIARY-1"]}}
+
+    assert api.handle_message(message) == "diary"
+    assert not dispatches
+    assert api.get_claim(cid)["status"] == "needs_info"
 
 
 def test_evidence_requirements_follow_the_pack_conditions():

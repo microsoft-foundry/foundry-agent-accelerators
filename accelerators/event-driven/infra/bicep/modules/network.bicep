@@ -59,6 +59,7 @@ var zoneNames = [
   'privatelink.openai.azure.com'
   'privatelink.services.ai.azure.com'
   'privatelink.table.${environment().suffixes.storage}'
+  'privatelink.blob.${environment().suffixes.storage}'
 ]
 
 resource zones 'Microsoft.Network/privateDnsZones@2024-06-01' = [for z in zoneNames: {
@@ -81,4 +82,5 @@ output peSubnetId string = '${vnet.id}/subnets/snet-pe'
 output acaSubnetId string = '${vnet.id}/subnets/snet-aca'
 output foundryDnsZoneIds array = [ zones[0].id, zones[1].id, zones[2].id ]
 output tableDnsZoneId string = zones[3].id
+output blobDnsZoneId string = zones[4].id
 output natPublicIp string = natIp.properties.ipAddress

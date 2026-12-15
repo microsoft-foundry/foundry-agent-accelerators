@@ -70,6 +70,8 @@ EVIDENCE = {
                       "when": lambda record: record["loss"].get("peril") == "theft"
                       or bool(record["loss"].get("injury"))},
 }
+# New evidence on a needs-info claim prompts a fresh triage run. Other packs default to the follow-up diary.
+DOCUMENTS = {"on_arrival": "retriage"}
 
 DEFAULT_CONFIG = {
     "kill_switch": False,

@@ -22,11 +22,12 @@ resource "azurerm_container_registry" "acr" {
 
 locals {
   api_grants = {
-    acr     = { scope = azurerm_container_registry.acr.id, role = local.role.acr_pull }
-    table   = { scope = azurerm_storage_account.st.id, role = local.role.table_contributor }
-    eg      = { scope = azurerm_eventgrid_topic.topic.id, role = local.role.eventgrid_sender }
-    sb      = { scope = azurerm_servicebus_namespace.sb.id, role = local.role.servicebus_receiver }
-    project = { scope = azapi_resource.project.id, role = local.role.azure_ai_user }
+    acr      = { scope = azurerm_container_registry.acr.id, role = local.role.acr_pull }
+    table    = { scope = azurerm_storage_account.st.id, role = local.role.table_contributor }
+    evidence = { scope = azurerm_storage_container.evidence.id, role = local.role.blob_data_contributor }
+    eg       = { scope = azurerm_eventgrid_topic.topic.id, role = local.role.eventgrid_sender }
+    sb       = { scope = azurerm_servicebus_namespace.sb.id, role = local.role.servicebus_receiver }
+    project  = { scope = azapi_resource.project.id, role = local.role.azure_ai_user }
   }
 }
 
@@ -150,6 +151,14 @@ resource "azurerm_container_app" "api" {
       env {
         name  = "TABLE_ENDPOINT"
         value = azurerm_storage_account.st.primary_table_endpoint
+      }
+      env {
+        name  = "EVIDENCE_BLOB_ENDPOINT"
+        value = azurerm_storage_account.st.primary_blob_endpoint
+      }
+      env {
+        name  = "EVIDENCE_BLOB_CONTAINER"
+        value = azurerm_storage_container.evidence.name
       }
       env {
         name  = "EG_TOPIC_ENDPOINT"

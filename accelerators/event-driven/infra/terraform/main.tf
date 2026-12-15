@@ -275,6 +275,12 @@ resource "azurerm_storage_container" "eventgrid_dlq" {
   container_access_type = "private"
 }
 
+resource "azurerm_storage_container" "evidence" {
+  name                  = "evidence"
+  storage_account_id    = azurerm_storage_account.st.id
+  container_access_type = "private"
+}
+
 resource "azurerm_storage_account" "eventgrid_dlq" {
   name                            = substr("stdlq${replace(local.name, "-", "")}${local.token}", 0, 24)
   location                        = var.location
