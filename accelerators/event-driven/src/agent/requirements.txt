@@ -10,3 +10,4 @@ langchain-azure-ai[hosting,opentelemetry]>=1.4.2; python_version >= "3.11"
 langchain-openai>=1.7.4,<2; python_version < "3.11"
 langchain-openai>=1.8.8,<2; python_version >= "3.11"
 langgraph>=1.2.25
+pypdf>=5.0,<7

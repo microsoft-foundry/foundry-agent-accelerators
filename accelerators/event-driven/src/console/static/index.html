@@ -45,6 +45,22 @@
   .tl .e{position:relative;margin-bottom:8px;font-size:12.5px} .tl .e:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
   .tl .e.agent:before{background:var(--vio)} .tl .e.human:before{background:var(--warn)} .tl .e.rej:before{background:var(--bad)} .tl .e .ts{color:var(--mute);font-size:11px;margin-right:6px}
   .brief{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px} .brief ul{margin:4px 0 8px 18px;padding:0}
+  .evidence-card{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+  .file-button{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
+  #documentViewer{width:min(1180px,96vw);height:min(860px,88vh);max-width:96vw;max-height:88vh;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--raised);color:var(--txt)}
+  #documentViewer::backdrop{background:var(--shadow)}
+  .doc-layout{display:grid;grid-template-columns:minmax(210px,280px) 1fr;gap:12px;height:calc(100% - 48px)}
+  #docFields{overflow:auto}
+  .doc-preview{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+  .doc-image-scroll{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+  #docImage{display:block;max-width:100%;height:auto;margin:auto}
+  #docImage[hidden]{display:none}
+  #docStatus{margin:0;color:var(--mute)}
+  #docStatus.error{color:var(--bad)}
+  .doc-field{border:1px solid var(--line);border-left:4px solid var(--ok-line);border-radius:6px;padding:8px;margin-bottom:8px;background:var(--panel2)}
+  .doc-field.low{border-left-color:var(--warn-line);background:var(--tag-y-bg)}
+  .doc-field small{display:block;color:var(--mute);margin-top:4px}
+  @media (max-width:700px){.doc-layout{grid-template-columns:1fr;grid-template-rows:minmax(110px,28%) 1fr}}
   pre{white-space:pre-wrap;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:11.5px;max-height:240px;overflow:auto}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sel);border:1px solid var(--acc);padding:8px 14px;border-radius:8px;z-index:30;opacity:0;transition:opacity .2s}
   .toast.on{opacity:1} .switch{display:flex;align-items:center;gap:6px;font-size:12.5px}
@@ -82,12 +98,23 @@
   </div>
 </div>
 <div id="drawer"></div>
+<dialog id="documentViewer" aria-labelledby="documentTitle">
+  <div class="row" style="justify-content:space-between;margin:0 0 10px">
+    <h2 id="documentTitle" style="margin:0">Evidence document</h2>
+    <button type="button" onclick="closeDocumentViewer()">Close</button>
+  </div>
+  <div class="doc-layout"><aside id="docFields"></aside><section class="doc-preview" aria-label="Evidence document viewer">
+    <div class="row"><button id="docPrevious" type="button" onclick="changeDocumentPage(-1)" hidden>Previous page</button><span id="docPage"></span><button id="docNext" type="button" onclick="changeDocumentPage(1)" hidden>Next page</button><a id="docOriginal" download>Download original</a></div>
+    <p id="docStatus" role="status" aria-live="polite"></p>
+    <div class="doc-image-scroll"><img id="docImage" alt="Evidence document" hidden></div>
+  </section></div>
+</dialog>
 <div class="toast" id="toast"></div>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), sid=s=>/^[A-Za-z0-9_-]{1,64}$/.test(String(s??""))?String(s):"";
 const HIDDEN='<span class="tag">hidden · needs the personal-details permission</span>';
 const PACK=window.PACK||{},NOUN=PACK.record_noun||"record",NOUNS=PACK.record_noun_plural||NOUN+"s",cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-let state={claims:[],approvals:[],tickets:[],cfg:{},tab:"appr",open:null,runs:[]};
+let state={claims:[],approvals:[],tickets:[],cfg:{},tab:"appr",open:null,runs:[],currentRecord:null};
 const LANES=[["Arriving",["new","held","dispatched"]],["Agent triaging",["triaging"]],["Awaiting human",["awaiting_approval","approval_decided"]],["Routed to queue",["routed","needs_info"]],["Auto-resolved",["auto_resolved"]],["Human triage / closed",["human_triage","closed"]]];
 // Core routes only; the pack's queue labels arrive with /api/admin/config.
 const ROUTES={needs_info:"Needs Info",supervisor_review:"Supervisor Review"},AUTO="auto_resolve";
@@ -118,35 +145,59 @@ function renderBoard(){const before=$("#board")._h;setHtml("#board",LANES.map(([
   if($("#board")._h!==before){const first=!seen.size;document.querySelectorAll("#board .card").forEach(e=>{e.onclick=()=>openClaim(e.dataset.id);if(!seen.has(e.dataset.id)){seen.add(e.dataset.id);if(!first)e.classList.add("new")}})}
   tickAges()}
 
-function briefHtml(b){if(!b)return'<div class="empty">no brief yet</div>';return`<div class="brief"><p><b>${esc(b.summary)}</b></p><div class="kv"><div>${esc(label("brief_labels","coverage_snapshot"))}</div><div>${esc(b.coverage_snapshot)}</div></div>
+function briefHtml(b,claimId){if(!b)return'<div class="empty">no brief yet</div>';return`<div class="brief"><p><b>${esc(b.summary)}</b></p><div class="kv"><div>${esc(label("brief_labels","coverage_snapshot"))}</div><div>${esc(b.coverage_snapshot)}</div></div>
   ${b.completeness_checklist?.length?`<h4>Completeness</h4><ul>${b.completeness_checklist.map(i=>`<li>${i.present?"✅":"❌"} ${esc(i.item)}</li>`).join("")}</ul>`:""}
   ${b.risk_signals?.length?`<h4>Risk signals</h4><ul>${b.risk_signals.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
   ${b.next_steps?.length?`<h4>Suggested next steps</h4><ul>${b.next_steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+  ${b.document_citations?.length?`<h4>Source documents</h4><ul>${b.document_citations.map(c=>`<li><button type="button" onclick="viewEvidence('${sid(claimId)}','${sid(c.doc_id)}',${Number(c.page)||1})">${esc(c.doc_id)} · page ${esc(c.page)}</button> — ${esc(c.observation)}</li>`).join("")}</ul>`:""}
   ${b.draft_info_request?`<h4>${esc(label("brief_labels","draft_info_request"))}</h4><pre>${esc(b.draft_info_request)}</pre>`:""}${b.human_decision?`<p class="tag y">human: ${esc(b.human_decision)} ${esc(b.human_note||"")}</p>`:""}</div>`}
 function detailsHtml(l){return Object.entries(l||{}).filter(([k,v])=>k!=="description"&&(v==null||typeof v!=="object"||Array.isArray(v))).map(([k,v])=>`<div>${esc(label("detail_labels",k))}</div><div>${k==="estimate_amount"?money(v):typeof v==="boolean"?(v?"yes":"no"):Array.isArray(v)?esc(v.join(", ")||"—"):esc(v??"missing")}</div>`).join("")}
 function assessmentHtml(a){return Object.entries(a||{}).filter(([k,v])=>k!=="injection_suspected"&&!(Array.isArray(v)&&!v.length)).map(([k,v])=>`${esc(k.replace(/_/g," "))} ${esc(Array.isArray(v)?v.join(", "):v)}`).join(" · ")}
 function checkHtml(k){return k?.problems?.length?`<p><span class="tag r">⚠ API brief check</span> ${k.problems.map(esc).join(" · ")}</p>`:""}
-function evidenceHtml(s){if(!s)return"";const low=new Set((s.low_confidence||[]).map(x=>x.doc_id+"."+x.field));const missing=new Set(Object.values(s.missing||{}).flat());const latest={};(s.received||[]).forEach(d=>latest[d.doc_type]=d);
-  const got=Object.values(latest).map(d=>{const f=Object.entries(d.fields||{});const weak=f.some(([k])=>low.has(d.doc_id+"."+k));return`<span class="tag ${weak?"y":"g"}" title="${esc(d.doc_id)} · ${esc(d.analyzer)}">${weak?"⚠":"✓"} ${esc(d.label)}${f.map(([k,v])=>v.confidence!=null?` · ${esc(label("detail_labels",k))} ${Math.round(v.confidence*100)}%`:"").join("")}</span>`});
+function evidenceHtml(s,claimId,status,events){if(!s)return"";const low=new Set((s.low_confidence||[]).map(x=>x.doc_id+"."+x.field));const missing=new Set(Object.values(s.missing||{}).flat());const agentReads=new Set((events||[]).filter(e=>e.kind==="document_read"&&e.actor_kind==="agent").map(e=>e.detail?.doc_id));
+  const got=(s.received||[]).map(d=>{const fields=Object.entries(d.fields||{});const weak=[...low].some(x=>x.startsWith(d.doc_id+"."));return`<div class="evidence-card"><span class="tag ${weak?"y":"g"}" title="${esc(d.doc_id)} · ${esc(d.analyzer)}">${weak?"⚠":"✓"} ${esc(d.label)}</span>${agentReads.has(d.doc_id)?'<span class="tag v">read by agent</span>':""}${d.has_file?`<button type="button" onclick="viewEvidence('${sid(claimId)}','${sid(d.doc_id)}',1)">View ${d.content_type==="application/pdf"?"PDF":"photo"}</button>`:'<span class="tag">metadata only</span>'}${fields.map(([k,v])=>`<span class="tag ${low.has(d.doc_id+"."+k)?"y":""}">${esc(label("detail_labels",k))}: ${esc(v.value??"missing")}${v.confidence!=null?` · ${Math.round(v.confidence*100)}%`:""}</span>`).join("")}</div>`});
   const need=(s.required||[]).filter(r=>missing.has(r.doc_type)).map(r=>`<span class="tag" style="background:none;border:1px dashed var(--mute);color:var(--mute)">○ ${esc(r.label)} missing</span>`);
-  const blocked=missing.size||low.size;return`<h2>Evidence <span class="tag ${blocked?"y":"g"}">${blocked?"automatic resolution blocked":"complete for automatic resolution"}</span></h2><div class="row" style="flex-wrap:wrap;gap:6px">${[...got,...need].join("")||'<span class="m" style="color:var(--mute)">no documents yet</span>'}</div>`}
+  const blocked=missing.size||low.size;const types=s.document_types||[];const upload=status!=="closed"&&types.length?`<div class="row"><label for="evidence-type">Document type</label><select id="evidence-type">${types.map(t=>`<option value="${esc(t.doc_type)}">${esc(t.label)}</option>`).join("")}</select><label class="file-button">Upload PDF or photo<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none" onchange="uploadEvidence('${sid(claimId)}',this)"></label><span class="m" style="color:var(--mute);font-size:12px">PDF text and photos up to 5 MiB are available to the agent; extraction fields remain human-reviewable.</span></div>`:"";
+  return`<h2>Evidence <span class="tag ${blocked?"y":"g"}">${blocked?"automatic resolution blocked":"complete for automatic resolution"}</span></h2><div class="row" style="flex-wrap:wrap;gap:6px">${[...got,...need].join("")||'<span class="m" style="color:var(--mute)">no documents yet</span>'}</div>${upload}`}
 
-async function openClaim(id){const keep=state.open===id?{o:$("#close-outcome")?.value,n:$("#close-note")?.value}:{};state.open=id;const c=await j("GET","/api/claims/"+id);const tk=c.triage?.ticket_id?state.tickets.find(t=>t.id===c.triage.ticket_id):null;const d=(c.decisions||[]).filter(x=>["submitted","document_received"].includes(x.event)).slice(-1)[0];const ap=state.approvals.filter(a=>a.claim_id===id);
+async function openClaim(id){const keep=state.open===id?{o:$("#close-outcome")?.value,n:$("#close-note")?.value}:{};state.open=id;const c=await j("GET","/api/claims/"+id);state.currentRecord=c;const tk=c.triage?.ticket_id?state.tickets.find(t=>t.id===c.triage.ticket_id):null;const d=(c.decisions||[]).filter(x=>["submitted","document_received"].includes(x.event)).slice(-1)[0];const ap=state.approvals.filter(a=>a.claim_id===id);
   const t=c.timings,first=firstActionAt(t,state.tickets.filter(tk=>tk.claim_id===id),ap);$("#drawer").innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="margin:0;font-size:18px">${sid(c.id)} <span class="pill">${esc(c.status)}</span> <span class="pill">${esc(c.mode)}</span></h1><div class="row"><a href="/audit?record=${sid(c.id)}"><button>🔎 Audit trail</button></a><button onclick="closeDrawer()">✕</button></div></div>
-  <h2>${esc(cap(NOUN))}</h2><div class="kv"><div>${esc(PACK.submitter_label||"Submitter")}</div><div>${c.personal_details_hidden?HIDDEN:`${esc(c.claimant?.name)} (${esc(c.claimant?.city)} ${esc(c.claimant?.zip)})`}</div><div>${esc(PACK.reference_label||"Reference")}</div><div>${esc(c.policy_id)}</div><div>${esc(PACK.category_label||"Category")}</div><div>${esc(category(c.lob))}</div>${detailsHtml(c.loss)}<div>Scenario</div><div>${esc(c.scenario)}</div><div>Description</div><div>${c.personal_details_hidden?HIDDEN:`<i>${esc(c.loss.description)}</i>`}</div></div>${evidenceHtml(c.evidence_status)}
+  <h2>${esc(cap(NOUN))}</h2><div class="kv"><div>${esc(PACK.submitter_label||"Submitter")}</div><div>${c.personal_details_hidden?HIDDEN:`${esc(c.claimant?.name)} (${esc(c.claimant?.city)} ${esc(c.claimant?.zip)})`}</div><div>${esc(PACK.reference_label||"Reference")}</div><div>${esc(c.policy_id)}</div><div>${esc(PACK.category_label||"Category")}</div><div>${esc(category(c.lob))}</div>${detailsHtml(c.loss)}<div>Scenario</div><div>${esc(c.scenario)}</div><div>Description</div><div>${c.personal_details_hidden?HIDDEN:`<i>${esc(c.loss.description)}</i>`}</div></div>${evidenceHtml(c.evidence_status,c.id,c.status,c.events)}
   <h2>Latency</h2><div class="kv"><div>submitted → dispatched</div><div>${secs(t.submitted_at,t.dispatched_at)}</div><div>submitted → agent started</div><div>${secs(t.submitted_at,t.agent_started_at)}</div><div>submitted → first action</div><div>${secs(t.submitted_at,first)}</div><div>tokens</div><div>${esc(c.tokens??"—")}</div></div>
   ${d?`<h2>Agent decision</h2><div class="kv"><div>Proposed</div><div>${esc(d.proposed_route)} (conf ${esc(d.confidence)}, ${esc(d.priority)})</div><div>Final</div><div>${esc(d.route)} → <b>${esc(d.outcome)}</b></div><div>Assessment</div><div>${assessmentHtml(d.assessment)}${d.assessment?.injection_suspected?' · <span class="tag r">injection suspected</span>':""}</div><div>Rationale</div><div><ul style="margin:0 0 0 16px;padding:0">${(d.rationale||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div>API actions</div><div><pre>${esc(JSON.stringify(d.actions,null,1))}</pre></div><div>Agent / model</div><div>${esc(d.agent_version)} · ${esc(d.model)} · ${esc(d.llm_ms)}ms LLM</div></div>`:""}
   ${c.resolution?.closed_by?`<h2>Human decision</h2><div class="kv"><div>Decision</div><div><b>${esc(c.resolution.outcome)}</b></div><div>By</div><div>${esc(PACK.closer_label||"Owner")} (${esc(c.resolution.closed_by)})</div><div>Note</div><div>${esc(c.resolution.note||"—")}</div><div>When</div><div>${new Date(c.resolution.closed_at).toLocaleString()}</div></div>`:c.resolution?`<h2>Resolution</h2><pre>${esc(JSON.stringify(c.resolution,null,1))}</pre>`:""}
-  <h2>Triage brief ${tk?`<span class="tag">${esc(tk.id)} → ${esc(tk.queue)}</span>`:""}</h2>${briefHtml(tk?.brief||ap[0]?.brief)}${checkHtml(tk?.brief_check||ap[0]?.brief_check)}
+  <h2>Triage brief ${tk?`<span class="tag">${esc(tk.id)} → ${esc(tk.queue)}</span>`:""}</h2>${briefHtml(tk?.brief||ap[0]?.brief,c.id)}${checkHtml(tk?.brief_check||ap[0]?.brief_check)}
   ${["routed","needs_info","auto_resolved","human_triage"].includes(c.status)?`<h2>${esc(PACK.closer_label||"Owner")} decision</h2><div class="row"><select id="close-outcome">${(PACK.close_outcomes||["closed"]).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")}</select><input id="close-note" placeholder="Reason (recorded in the audit trail)" style="flex:1;min-width:220px"><button class="ok" onclick="closeClaim('${sid(c.id)}')">Record decision &amp; close ${esc(NOUN)}</button></div><p class="m" style="color:var(--mute);font-size:12px">Demo: this simulates capturing the human reviewer’s final decision after they complete the work in their system. In production, that outcome would sync back here.</p>`:""}
   ${c.follow_up?`<h2>Follow-up diary <span class="tag">${c.follow_up.scheduled?"reminder scheduled":"no reminder"}</span></h2><div class="kv"><div>Request</div><div>${esc(c.follow_up.round)} of ${esc(c.follow_up.max_requests||3)}</div><div>Next diary date</div><div>${new Date(c.follow_up.due_at).toLocaleTimeString()} (${c.follow_up.minutes} min)</div><div>Still missing</div><div>${(c.follow_up.missing||[]).map(esc).join(", ")||"—"}</div></div>`:""}
-  ${c.status==="needs_info"&&PACK.sample_documents?`<div class="row"><button onclick="uploadDocs('${sid(c.id)}')">${esc(PACK.submitter_label||"Submitter")} uploads missing documents</button><span class="m" style="color:var(--mute)">the agent picks it up at the next diary date</span></div>`:""}
+  ${c.status==="needs_info"&&PACK.sample_documents?`<div class="row"><button onclick="uploadDocs('${sid(c.id)}')">Add seeded sample evidence</button><span class="m" style="color:var(--mute)">  Synthetic files with pre-extracted fields; arrivals trigger a fresh triage run.</span></div>`:""}
   <h2>Timeline (audit)</h2><div class="tl">${(c.events||[]).map(e=>{const cls=e.kind.startsWith("rejected")?"rej":(e.actor_kind==="agent"||(e.actor||"").includes("agent"))?"agent":e.actor_kind==="user"?"human":"";return`<div class="e ${cls}"><span class="ts">${new Date(e.ts).toLocaleTimeString()}</span><b>${esc(e.kind)}</b> <span class="m" style="color:var(--mute)">by ${esc(e.actor)}</span>${Object.keys(e.detail||{}).length?`<div style="color:var(--mute);font-size:11.5px">${esc(JSON.stringify(e.detail)).slice(0,260)}</div>`:""}</div>`}).join("")}</div>`;
   if(keep.o&&$("#close-outcome"))$("#close-outcome").value=keep.o;if(keep.n&&$("#close-note"))$("#close-note").value=keep.n;
   $("#drawer").classList.add("open")}
-function closeDrawer(){state.open=null;$("#drawer").classList.remove("open")}
+function closeDrawer(){state.open=null;state.currentRecord=null;$("#drawer").classList.remove("open")}
+let documentRequest=0,documentObjectUrl=null,activeDocument=null;
+function clearDocumentImage(){const image=$("#docImage");image.onload=null;image.onerror=null;image.hidden=true;image.removeAttribute("src");if(documentObjectUrl){URL.revokeObjectURL(documentObjectUrl);documentObjectUrl=null}}
+async function viewEvidence(claimId,docId,page=1){const evidence=state.currentRecord?.evidence_status?.received?.find(d=>d.doc_id===docId);if(!evidence?.has_file){toast("The source document is unavailable");return}
+ const low=new Set((state.currentRecord.evidence_status.low_confidence||[]).filter(x=>x.doc_id===docId).map(x=>x.field));$("#documentTitle").textContent=`${evidence.label} · ${docId}`;
+ const fields=Object.entries(evidence.fields||{});$("#docFields").innerHTML=fields.map(([name,value])=>`<div class="doc-field ${low.has(name)?"low":""}"><b>${esc(label("detail_labels",name))}</b><div>${esc(value.value??"missing")}</div><small>${low.has(name)?"Needs review · ":""}${value.confidence!=null?`confidence ${Math.round(value.confidence*100)}% · `:""}${value.page?`page ${esc(value.page)}`:"No extracted page reference"}</small>${value.page?`<button type="button" onclick="viewEvidence('${sid(claimId)}','${sid(docId)}',${Number(value.page)||1})">Open page ${esc(value.page)}</button>`:""}</div>`).join("")||'<div class="empty">No extracted fields yet. The document is still available for review.</div>';
+ const request=++documentRequest;clearDocumentImage();page=Math.max(1,Number(page)||1);
+ const pdf=evidence.content_type==="application/pdf",url=`/api/claims/${encodeURIComponent(claimId)}/documents/${encodeURIComponent(docId)}`;
+ activeDocument={claimId,docId,page};$("#docOriginal").href=url;$("#docOriginal").download=docId+(pdf?".pdf":evidence.content_type==="image/png"?".png":".jpg");
+ $("#docPage").textContent=pdf?`Page ${page}`:"Photo";$("#docPrevious").hidden=$("#docNext").hidden=!pdf;$("#docPrevious").disabled=$("#docNext").disabled=true;
+ $("#docStatus").className="";$("#docStatus").textContent="Loading document...";const dialog=$("#documentViewer");if(!dialog.open)dialog.showModal();
+ try{const response=await fetch(pdf?`${url}/preview?page=${page}`:url);if(!response.ok){const text=await response.text();let detail=text;try{detail=JSON.parse(text).detail||text}catch{}throw new Error(`Document request failed (${response.status}): ${typeof detail==="string"?detail:JSON.stringify(detail)}`)}
+  const blob=await response.blob();if(request!==documentRequest)return;
+  const image=$("#docImage");documentObjectUrl=URL.createObjectURL(blob);
+  image.onload=()=>{if(request!==documentRequest)return;image.hidden=false;$("#docStatus").textContent="";const pages=Number(response.headers.get("x-document-pages"))||1;$("#docPage").textContent=pdf?`Page ${page} of ${pages}`:"Photo";$("#docPrevious").disabled=page<=1;$("#docNext").disabled=page>=pages};
+  image.onerror=()=>{if(request!==documentRequest)return;clearDocumentImage();$("#docStatus").className="error";$("#docStatus").textContent="Unable to display this document. Download the original to inspect it."};image.src=documentObjectUrl;
+ }catch(e){if(request!==documentRequest)return;$("#docStatus").className="error";$("#docStatus").textContent=e.message}}
+function changeDocumentPage(delta){if(activeDocument)viewEvidence(activeDocument.claimId,activeDocument.docId,activeDocument.page+delta)}
+function closeDocumentViewer(){$("#documentViewer").close()}
+$("#documentViewer").addEventListener("close",()=>{documentRequest++;activeDocument=null;clearDocumentImage()});
 async function closeClaim(id){const outcome=$("#close-outcome").value,note=$("#close-note").value.trim()||null;try{await j("POST",`/api/claims/${sid(id)}/close`,{outcome,note});toast(`${PACK.closer_label||"Owner"}: ${outcome} · ${sid(id)}`)}catch(e){toast(e.message)}refresh();openClaim(id)}
-async function uploadDocs(id){try{await j("POST",`/api/claims/${sid(id)}/documents`,(({loss_date_days_ago:n,...s})=>({...s,loss_date:new Date(Date.now()-(n||0)*864e5).toISOString().slice(0,10)}))(PACK.sample_documents||{}));toast("documents added to "+id)}catch(e){toast(e.message)}refresh();openClaim(id)}
+async function uploadDocs(id){try{const r=await j("POST",`/demo/records/${sid(id)}/sample-documents`);toast(`documents added to ${id}${r.attached?.length?` (${r.attached.length} files)`:""}`)}catch(e){toast(e.message)}refresh();openClaim(id)}
+async function uploadEvidence(id,input){const file=input.files?.[0];if(!file)return;const form=new FormData();form.append("file",file);form.append("doc_type",$("#evidence-type").value);form.append("fields","{}");
+ try{const response=await fetch(`/api/claims/${encodeURIComponent(id)}/documents`,{method:"POST",headers:{"x-console-request":"1"},body:form});const text=await response.text();let result;try{result=JSON.parse(text)}catch{result=text}if(!response.ok)throw new Error(`${response.status} ${result.detail?JSON.stringify(result.detail):text}`.slice(0,300));
+   toast(`Evidence added to ${id}; triage will refresh on arrival`);input.value="";input.blur();await refresh()}catch(e){toast(e.message)}}
 
 function renderHil(){const pend=state.approvals.filter(a=>a.status==="pending");const qa=state.claims.filter(c=>c.qa?.status==="pending");const tix=state.tickets.filter(t=>!t.feedback);
   $("#nAppr").textContent=pend.length?`(${pend.length})`:"";$("#nQa").textContent=qa.length?`(${qa.length})`:"";$("#nTix").textContent=tix.length?`(${tix.length})`:"";

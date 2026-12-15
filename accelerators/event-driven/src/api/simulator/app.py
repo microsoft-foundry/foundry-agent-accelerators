@@ -1576,11 +1576,12 @@ def list_claims(p: Principal = Depends(require(ROLES["read"])),
 
 @app.get(f"{RECORD_PATH}/{{claim_id}}")
 def claim_detail(claim_id: str, p: Principal = Depends(require(ROLES["read"]))):
-    c = case_view(public_record(get_claim(claim_id)), p)
+    record = get_claim(claim_id)
+    c = case_view(public_record(record), p)
     c["events"] = [audit_event_view(e, p) for e in store.query(f"ev|{claim_id}")]
     c["mode"] = mode_for(c)
     if EVIDENCE and p.has(PERSONAL_ROLE):
-        c["evidence_status"] = evidence_contract.status(c, EVIDENCE)
+        c["evidence_status"] = evidence_contract.status(record, EVIDENCE)
     return c
 
 
@@ -1898,14 +1899,22 @@ async def add_documents(claim_id: str, request: Request, p: Principal = Depends(
     evidence_entries(documents, p.name)  # validate before any write
     added: list[dict] = []
     duplicates: list[str] = []
+    attached: list[str] = []
     blob_path = None
     blob_created = False
+    # A file for a doc_id declared earlier without one (for example at intake) attaches to that entry: its declared
+    # metadata stays, the bytes and their hash are added, and no second DocumentReceived is published.
+    fulfil = False
     if upload:
         doc, content, mime_type = upload
         prior = next((entry for entry in c.get("evidence", []) if entry["doc_id"] == doc.doc_id), None)
-        if prior and prior.get("sha256") != doc.sha256:
+        if prior and prior.get("blob") and prior.get("sha256") != doc.sha256:
             raise HTTPException(409, "doc_id already exists with different file content")
-        if not prior:
+        if prior and not prior.get("blob"):
+            if prior["doc_type"] != doc.doc_type:
+                raise HTTPException(409, "doc_id was declared with a different doc_type")
+            fulfil = True
+        if not (prior and prior.get("blob")):
             blob_path = f"{claim_id}/{doc.doc_id}/{uuid.uuid4().hex}"
             try:
                 blob_created = evidence_blobs.put(blob_path, content, mime_type, doc.sha256)
@@ -1914,6 +1923,21 @@ async def add_documents(claim_id: str, request: Request, p: Principal = Depends(
 
     try:
         def upd(x):
+            if fulfil:
+                doc = upload[0]
+                entry = next((e for e in x.get("evidence", []) if e["doc_id"] == doc.doc_id), None)
+                if entry is None or entry["doc_type"] != doc.doc_type:
+                    raise HTTPException(409, "declared document changed during upload")
+                if entry.get("blob"):
+                    if entry.get("sha256") != doc.sha256:
+                        raise HTTPException(409, "doc_id already exists with different file content")
+                    attached.clear()
+                    return
+                entry.update(blob=blob_path, sha256=doc.sha256, content_type=upload[2])
+                if doc.pages:
+                    entry["pages"] = doc.pages
+                attached[:] = [doc.doc_id]
+                return
             new, dupes = evidence_entries(documents, p.name, x.get("evidence"))
             if upload and new:
                 if new[0]["sha256"] != upload[0].sha256:
@@ -1927,16 +1951,47 @@ async def add_documents(claim_id: str, request: Request, p: Principal = Depends(
         if blob_created and blob_path:
             evidence_blobs.delete(blob_path)
         raise
-    if upload and blob_created and blob_path and not added:
+    if upload and blob_created and blob_path and not added and not attached:
         evidence_blobs.delete(blob_path)
     if fields:
         event(claim_id, "documents_received", p, fields=sorted(fields))
     if added:
         event(claim_id, "evidence_received", p, documents=evidence_event_detail(added))
-    for doc in documents:
-        publish_document_received(claim_id, doc.doc_id)
+    if attached:
+        event(claim_id, "evidence_file_attached", p, doc_id=attached[0], content_type=upload[2],
+              sha256=upload[0].sha256)
+    if not fulfil:
+        for doc in documents:
+            publish_document_received(claim_id, doc.doc_id)
     return {"accepted": True, "updated": sorted(fields), "documents": [e["doc_id"] for e in added],
-            "duplicates": duplicates}
+            "attached": attached, "duplicates": duplicates}
+
+
+@app.get(f"{RECORD_PATH}/{{claim_id}}/documents/{{doc_id}}", dependencies=[Depends(require(PERSONAL_ROLE))])
+def read_document(claim_id: str, doc_id: str, p: Principal = Depends(require(ROLES["read"]))):
+    claim = get_claim(claim_id)
+    entry = next((item for item in claim.get("evidence", []) if item["doc_id"] == doc_id), None)
+    if not entry or not entry.get("blob"):
+        raise HTTPException(404, "document not found")
+    try:
+        content, content_type, stored_sha256 = evidence_blobs.get(entry["blob"])
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "document content not found") from exc
+    expected_sha256 = entry.get("sha256")
+    if (content_type != entry.get("content_type") or stored_sha256 != expected_sha256
+            or hashlib.sha256(content).hexdigest() != expected_sha256):
+        log.error("Evidence integrity check failed for %s/%s", claim_id, doc_id)
+        raise HTTPException(502, "stored document failed its integrity check")
+    extension = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png"}.get(content_type)
+    if not extension:
+        raise HTTPException(502, "stored document has an unsupported content type")
+    event(claim_id, "document_read", p, doc_id=doc_id, doc_type=entry["doc_type"],
+          pages=entry.get("pages"), sha256=expected_sha256)
+    return Response(content, media_type=content_type, headers={
+        "Content-Disposition": f'inline; filename="{doc_id}.{extension}"',
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @app.post(f"{RECORD_PATH}/{{claim_id}}/approval-requests")

@@ -54,7 +54,9 @@ longer in the corpus.
    the reminder diary. Name SCHEMA assessment fields in the domain's vocabulary too.
 7. `console/scenarios.py`: 6-12 records covering every route, one prompt-injection record, one matched pair; map the
    domain onto the envelope (`scenarios/README.md` → "The record envelope"). Add a `CONSOLE` dict for the console's
-   domain labels.
+   domain labels. If the pack has an `EVIDENCE` manifest, give evidence entries optional `file` specs (short PDFs as
+   data, photo sets from a few small images in `console/assets/`) so demos show real documents; no rendering code
+   (`scenarios/README.md` → "Simulated files").
 8. `evals/dataset.jsonl`: one row per scenario. Every route appears in some `expected_routes`; every
    `must_retrieve` id exists in the corpus.
 9. Verify: `python -m pytest -q tests/test_scenarios.py` (wire-contract consistency + swap round trip), then

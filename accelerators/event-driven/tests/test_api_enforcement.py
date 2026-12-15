@@ -767,6 +767,17 @@ def test_low_confidence_extraction_blocks_until_a_clear_copy_arrives(c):
     assert c.post(f"/claims/{cid}/resolve", json={"rationale": ["x"]}, headers={"Idempotency-Key": "ev3"}).status_code == 200
 
 
+def test_missing_extraction_confidence_is_not_treated_as_high_confidence(c):
+    cid = submit(c, "s1_glass_clean")[0]
+    quote = _quote(0.97, "DOC-NO-CONFIDENCE")
+    del quote["fields"]["estimate_amount"]["confidence"]
+
+    assert c.post(f"/claims/{cid}/documents", json={"documents": [quote]}).status_code == 200
+    status = c.get(f"/claims/{cid}").json()["evidence_status"]
+    assert {"doc_type": "repair_estimate", "doc_id": "DOC-NO-CONFIDENCE",
+            "field": "estimate_amount"} in status["low_confidence"]
+
+
 def test_documents_endpoint_validates_and_dedupes(c):
     cid = submit(c, "s4_rear_end")[0]
     first = c.post(f"/claims/{cid}/documents", json={"documents": [_quote(0.9, "DOC-EST-1")]}).json()
@@ -809,6 +820,44 @@ def test_document_file_is_stored_with_provenance_without_exposing_blob_path(c):
     detail = c.get(f"/claims/{cid}").json()
     assert "blob" not in detail["evidence"][-1]
     assert "blob" not in str(c.get(f"/claims/{cid}/context").json())
+    assert detail["evidence_status"]["received"][-1]["has_file"] is True
+    assert "blob" not in str(detail["evidence_status"])
+
+
+def test_document_read_is_record_scoped_audited_and_integrity_checked(c, monkeypatch):
+    cid = submit(c, "s4_rear_end")[0]
+    other_cid = submit(c, "s4_rear_end")[0]
+    content = b"%PDF-1.7 synthetic estimate"
+    uploaded = c.post(
+        f"/claims/{cid}/documents",
+        data={"doc_type": "repair_estimate", "doc_id": "DOC-READ-1", "pages": "1", "fields": "{}"},
+        files={"file": ("estimate.pdf", content, "application/pdf")},
+    )
+    assert uploaded.status_code == 200
+
+    response = c.get(f"/claims/{cid}/documents/DOC-READ-1")
+    assert response.status_code == 200
+    assert response.content == content and response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"] == 'inline; filename="DOC-READ-1.pdf"'
+    assert response.headers["cache-control"] == "private, no-store, max-age=0"
+    assert c.get(f"/claims/{other_cid}/documents/DOC-READ-1").status_code == 404
+    assert c.get(f"/claims/{cid}/documents/DOC-MISSING").status_code == 404
+
+    detail = c.get(f"/claims/{cid}").json()
+    reads = [item for item in detail["events"] if item["kind"] == "document_read"]
+    assert len(reads) == 1 and reads[0]["detail"]["doc_id"] == "DOC-READ-1"
+    assert reads[0]["detail"]["sha256"] == hashlib.sha256(content).hexdigest()
+
+    reader = api.Principal("r", "reader", "user", [api.ROLES["read"]])
+    with monkeypatch.context() as patch:
+        patch.setitem(api.app.dependency_overrides, api.authenticate, lambda: reader)
+        assert c.get(f"/claims/{cid}/documents/DOC-READ-1").status_code == 403
+
+    entry = api.get_claim(cid)["evidence"][-1]
+    api.evidence_blobs.blobs[entry["blob"]] = (b"tampered", "application/pdf", entry["sha256"])
+    assert c.get(f"/claims/{cid}/documents/DOC-READ-1").status_code == 502
+    after_reads = [item for item in c.get(f"/claims/{cid}").json()["events"] if item["kind"] == "document_read"]
+    assert len(after_reads) == 1
 
 
 def test_document_upload_removes_unattached_blob_after_concurrent_duplicate(c, monkeypatch):
@@ -844,6 +893,32 @@ def test_document_upload_removes_unattached_blob_after_concurrent_duplicate(c, m
     assert response.status_code == 200
     assert response.json()["duplicates"] == [doc_id]
     assert set(api.evidence_blobs.blobs) == existing_blobs
+
+
+def test_upload_fulfils_a_declared_metadata_only_document(c, monkeypatch):
+    cid = submit(c, "s4_rear_end")[0]
+    declared = next(d for d in api.get_claim(cid)["evidence"] if d["doc_type"] == "repair_estimate")
+    assert "blob" not in declared
+    published = []
+    monkeypatch.setattr(api, "publish", lambda *a, **k: published.append(a))
+    content = b"%PDF-1.4 rendered estimate"
+
+    def upload(doc_type="repair_estimate", body=content):
+        return c.post(f"/claims/{cid}/documents", data={"doc_type": doc_type, "doc_id": declared["doc_id"], "pages": "1"},
+                      files={"file": ("estimate.pdf", body, "application/pdf")})
+
+    assert upload("police_report").status_code == 409
+    response = upload()
+    assert response.status_code == 200 and response.json()["attached"] == [declared["doc_id"]]
+    entry = next(d for d in api.get_claim(cid)["evidence"] if d["doc_id"] == declared["doc_id"])
+    assert entry["fields"] == declared["fields"] and entry["sha256"] == hashlib.sha256(content).hexdigest()
+    assert api.evidence_blobs.blobs[entry["blob"]][0] == content
+    assert not published
+    assert "evidence_file_attached" in {e["kind"] for e in c.get(f"/claims/{cid}").json()["events"]}
+    blobs = set(api.evidence_blobs.blobs)
+    assert upload().json()["duplicates"] == [declared["doc_id"]]
+    assert upload(body=b"%PDF-1.4 different").status_code == 409
+    assert set(api.evidence_blobs.blobs) == blobs
 
 
 def test_document_received_retriages_once_for_needs_info_claim(c, monkeypatch):

@@ -45,6 +45,7 @@ container, the console and the eval runner are built from:
 | `agent/knowledge/*.md` | `src/agent/knowledge/` | Bundled retrieval and the Foundry IQ indexer (postprovision hook) |
 | `api/rules.py` | `src/api/rules.py` | System-of-record API (`app.py`) |
 | `console/scenarios.py` | `src/console/scenarios.py` | Operator console, `scripts/e2e.py` and live evals |
+| `console/assets/*` (optional) | `src/console/assets/` | Console simulator's photo sets ([Simulated files](#simulated-files)) |
 | `evals/dataset.jsonl` | `evals/dataset.jsonl` | `evals/run_evals.py` (offline and `--live`) |
 
 Activation also sets the Foundry agent name (`agent_name` in `pack.json`) in `azure.yaml`, both IaC flavors and
@@ -201,6 +202,19 @@ arrived, what is missing and which fields were read with low confidence, but nev
 record detail exposes the same block as `evidence_status`, which the console shows as an evidence strip. Both
 views require `read_personal`. Packs without `EVIDENCE` behave exactly as before.
 
+For attached PDF, JPEG and PNG files, the caller needs both `read` and `read_personal`, and the file must belong to
+the requested record. The endpoint verifies the stored content type and SHA-256 before returning the file, emits a
+`document_read` audit event, and never exposes a storage URL. The console uses this endpoint to display the original
+document beside extracted fields; field citations can open the cited PDF page. The local console renders PDF
+pages to bounded PNG previews with PDFium rather than depending on a browser PDF plug-in, and displays JPEG/PNG
+files as images. Previous/next controls navigate PDFs, download retains the original file, and loading or read
+failures appear in the viewer instead of leaving a blank frame. Previews are generated in memory with no-store
+headers through the same authenticated, audited document read; they are not saved to Blob Storage.
+Agents may also call the bounded,
+read-only `read_document` tool: PDFs expose searchable text from up to 10 pages (4,000 characters per page and 20,000
+total), while photos are passed to the vision model up to 5 MiB. Scanned-PDF OCR is not provided. Document content is
+untrusted input, and the final brief retains only citations to document pages the agent actually read.
+
 #### `DOCUMENTS` (optional)
 
 `DOCUMENTS` controls what happens when evidence arrives after intake:
@@ -218,6 +232,44 @@ produce arrival events, marked as part of the initial submission so they do not 
 The claims pack derives its manifest from CM-DOC-600.2. Its `s11_glass_unclear_quote` scenario shows the effect: a
 $440 windshield claim that would normally resolve automatically goes to a person because the quote was read with
 62% confidence.
+
+#### Simulated files
+
+Scenario evidence can carry an optional `file` spec, and the console's simulator turns it into real bytes. Pack
+authors write **data, not rendering code**: the scenario-neutral renderer `src/console/documents.py` does the work.
+Two kinds are supported:
+
+```python
+{"doc_type": "repair_estimate", "fields": {...}, "pages": 2,
+ "file": {"kind": "pdf", "issuer": "Northwind Collision Center", "issuer_lines": ["Austin 78701"],
+          "title": "Repair estimate", "scan": False,
+          "pages": [{"heading": "...", "fields": [["Customer", "..."]],
+                     "table": {"columns": ["Description", "Amount"], "rows": [["Bumper", "USD 480.00"]]},
+                     "totals": [["Total", "USD 2,350.00"]], "text": ["Paragraph..."]}]}}
+{"doc_type": "damage_photos", "fields": {...},
+ "file": {"kind": "photos", "asset": "auto-collision.jpg", "count": 3, "taken": "2026-12-11"}}
+```
+
+- `pdf` renders a short, plain business document. Its text layer is real, so the agent's `read_document` tool can read
+  and cite it. `scan: true` renders the same pages as an image-only, skewed, blurred scan with no text layer. Use it
+  when the scenario's extraction confidence is low (Claims `s11` does this). Every page is stamped "SYNTHETIC DEMO
+  DOCUMENT". `{record_id}` in any string is replaced with the record's ID.
+- `photos` builds a phone-style photo set (a contact sheet of up to 6 crops with date stamps) from one image in the
+  pack's optional `console/assets/` folder. Activation copies that folder to `src/console/assets/`. A missing asset
+  renders a labelled placeholder instead of failing.
+
+The console declares the document (metadata, extracted fields) in the intake POST, then uploads the rendered file to
+the same `doc_id`. The API attaches the file to that entry (`evidence_file_attached` audit event) without publishing a
+second `DocumentReceived`. The agent normally starts seconds later, so it sees `has_file: true`. If the upload loses
+that race, the agent sees the extracted fields only. A different file for an already-attached `doc_id`, or a mismatched
+`doc_type`, gets `409`. Upload failures are logged and never block submission. "Add seeded sample evidence" works the
+same way from `CONSOLE["sample_documents"]`.
+
+Packs without `file` specs or `console/assets/` keep metadata-only evidence, which still drives the evidence rules.
+Seeded extraction fields and confidence values are synthetic inputs, separate from the agent reading the file. Use
+"Upload PDF or photo" (or the multipart API) to attach your own file. The console sends no extracted fields for a
+manual upload: it does not run OCR, infer confidence or populate structured loss fields. Keep assets small (≤ 800 px
+JPEGs), free of people and readable plates, and clearly synthetic or licensed for redistribution.
 
 **Risk signals come from structured fields, not free text.** The IT pack raises `CREDENTIAL_EXPOSURE` only from
 `loss.indicators`, which a mail gateway, EDR or identity provider sets. It never reads the signal from the
