@@ -559,6 +559,8 @@ def assess_with_langgraph(api: Api, ctx: dict) -> tuple[dict, dict, list[dict], 
 
     tr = api.tr
     facts = {k: ctx[k] for k in (RECORD_CONTEXT_KEY, "rule_flags", "mode")}
+    if "evidence" in ctx:  # packs with an EVIDENCE manifest: received documents, missing ones, low-confidence fields
+        facts["evidence"] = ctx["evidence"]
     # A re-triage must not anchor on its own earlier verdicts.
     facts[RECORD_CONTEXT_KEY] = {k: v for k, v in facts[RECORD_CONTEXT_KEY].items()
                                  if k not in PRIOR_VERDICT_FIELDS}
@@ -568,7 +570,7 @@ def assess_with_langgraph(api: Api, ctx: dict) -> tuple[dict, dict, list[dict], 
         status, current = api.call("GET", record_url(facts[RECORD_CONTEXT_KEY]["id"], "context"))
         if status != 200 or REFERENCE_CONTEXT_KEY not in current:
             raise RuntimeError(f"Could not read current {RECORD_NOUN} reference data (HTTP {status})")
-        keys = (REFERENCE_CONTEXT_KEY, "prior_records", "prior_claims", "references", "rule_flags")  # prior_claims: older API builds
+        keys = (REFERENCE_CONTEXT_KEY, "prior_records", "prior_claims", "references", "rule_flags", "evidence")  # prior_claims: older API builds
         return {key: current[key] for key in keys if key in current}
 
     with AIProjectClient(endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"], credential=_cred) as project:

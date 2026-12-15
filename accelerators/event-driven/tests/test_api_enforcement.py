@@ -703,6 +703,94 @@ def test_documents_clear_missing_items(c):
     assert c.get(f"/claims/{cid}/context").json()["rule_flags"]["missing"] == []
 
 
+def test_console_sample_upload_completes_missing_items_and_evidence(c):
+    cid = submit(c, "s7_missing_info")[0]
+    _needs_info(c, cid)
+    sample = {k: v for k, v in scenarios.CONSOLE["sample_documents"].items() if k != "loss_date_days_ago"}
+    assert c.post(f"/claims/{cid}/documents", json={**sample, "loss_date": "2026-01-10"}).status_code == 200
+    detail = c.get(f"/claims/{cid}").json()
+    assert detail["loss"]["photos"] == 4 and detail["loss"]["estimate_amount"] == 2350
+    assert detail["evidence_status"]["missing"] == {}
+    assert c.get(f"/claims/{cid}/context").json()["rule_flags"]["missing"] == []
+
+def _quote(confidence, doc_id=None, amount=440):
+    doc = {"doc_type": "repair_estimate", "content_type": "application/pdf", "pages": 1, "analyzer": "test",
+           "fields": {"estimate_amount": {"value": amount, "confidence": confidence, "page": 1}}}
+    return {**doc, "doc_id": doc_id} if doc_id else doc
+
+
+def test_auto_resolve_requires_declared_evidence(c):
+    cid = submit(c, "s1_glass_clean")[0]
+    api.mutate_claim(cid, lambda x: x.update(evidence=[]))
+    agent_triage(c, cid)
+    r = c.post(f"/claims/{cid}/resolve", json={"rationale": ["x"]}, headers={"Idempotency-Key": "ev1"})
+    assert r.status_code == 403
+    assert {"MISSING_EVIDENCE:damage_photos", "MISSING_EVIDENCE:repair_estimate"} <= set(r.json()["reasons"])
+
+
+def test_low_confidence_extraction_blocks_until_a_clear_copy_arrives(c):
+    cid = submit(c, "s11_glass_unclear_quote")[0]
+    agent_triage(c, cid)
+    ctx = c.get(f"/claims/{cid}/context").json()
+    assert ctx["evidence"]["low_confidence"] == [
+        {"doc_type": "repair_estimate", "doc_id": ctx["evidence"]["received"][1]["doc_id"], "field": "estimate_amount"}]
+    assert "min_confidence" not in str(ctx) and "0.85" not in str(ctx) and "evidence" not in ctx["claim"]
+    r = c.post(f"/claims/{cid}/resolve", json={"rationale": ["x"]}, headers={"Idempotency-Key": "ev2"})
+    assert r.status_code == 403 and "LOW_CONFIDENCE:repair_estimate.estimate_amount" in r.json()["reasons"]
+
+    assert c.post(f"/claims/{cid}/documents", json={"documents": [_quote(0.97)]}).json()["accepted"]
+    detail = c.get(f"/claims/{cid}").json()
+    assert detail["evidence_status"]["low_confidence"] == [] and detail["evidence_status"]["missing"] == {}
+    assert any(e["kind"] == "evidence_received" for e in detail["events"])
+    assert c.post(f"/claims/{cid}/resolve", json={"rationale": ["x"]}, headers={"Idempotency-Key": "ev3"}).status_code == 200
+
+
+def test_documents_endpoint_validates_and_dedupes(c):
+    cid = submit(c, "s4_rear_end")[0]
+    first = c.post(f"/claims/{cid}/documents", json={"documents": [_quote(0.9, "DOC-EST-1")]}).json()
+    again = c.post(f"/claims/{cid}/documents", json={"documents": [_quote(0.9, "DOC-EST-1")]}).json()
+    assert first["documents"] == ["DOC-EST-1"] and again["duplicates"] == ["DOC-EST-1"] and not again["documents"]
+    assert c.post(f"/claims/{cid}/documents", json={"documents": [{"doc_type": "selfie"}]}).status_code == 422
+    api.mutate_claim(cid, lambda x: x.update(status="closed"))
+    assert c.post(f"/claims/{cid}/documents", json={"documents": [_quote(0.9)]}).status_code == 409
+
+
+def test_evidence_content_requires_personal_read_access(c, monkeypatch):
+    cid = submit(c, "s1_glass_clean")[0]
+    assert c.get(f"/claims/{cid}").json()["evidence_status"]["received"]
+    assert c.get(f"/claims/{cid}/context").json()["evidence"]["received"]
+
+    reader = api.Principal("r", "reader", "user", [api.ROLES["read"]])
+    monkeypatch.setitem(api.app.dependency_overrides, api.authenticate, lambda: reader)
+    detail = c.get(f"/claims/{cid}").json()
+    context = c.get(f"/claims/{cid}/context").json()
+    assert detail["id"] == cid and detail["personal_details_hidden"]
+    assert "evidence_status" not in detail and "evidence" not in detail
+    assert "evidence" not in context and "evidence" not in context["claim"]
+
+
+def test_evidence_requirements_follow_the_pack_conditions():
+    from simulator import evidence
+    spec = api.EVIDENCE
+    tow = {"loss": {"peril": "towing", "injury": False}, "evidence": []}
+    theft = {"loss": {"peril": "theft", "injury": False}, "evidence": []}
+    assert evidence.status(tow, spec)["missing"] == {"resolve": ["repair_estimate"]}
+    assert set(evidence.status(theft, spec)["missing"]["resolve"]) == {"repair_estimate", "police_report"}
+
+
+def test_packs_without_an_evidence_manifest_are_unchanged(c, monkeypatch):
+    monkeypatch.setattr(api, "EVIDENCE", {})
+    plan = scenarios.build("s1_glass_clean")
+    for p in plan["policies"]:
+        c.post("/policies", json=p)
+    assert c.post("/claims", json=plan["claims"][0]).status_code == 422  # the pack declared no documents
+    claim = {k: v for k, v in plan["claims"][0].items() if k != "evidence"}
+    cid = c.post("/claims", json=claim).json()["id"]
+    agent_triage(c, cid)
+    assert "evidence" not in c.get(f"/claims/{cid}/context").json()
+    assert "evidence_status" not in c.get(f"/claims/{cid}").json()
+    assert c.post(f"/claims/{cid}/resolve", json={"rationale": ["x"]}, headers={"Idempotency-Key": "ev4"}).status_code == 200
+
 def test_missing_follow_up_diary_goes_to_human_after_sla(c):
     cid = submit(c, "s7_missing_info")[0]
     _needs_info(c, cid)

@@ -139,10 +139,10 @@ predates per-record route verdicts, rerun `--live` before using `--foundry`.
   the judges still run.
 - Private networking: run from a host that can reach the Foundry data plane and the API, as for `--live`.
 
-**Cost and data.** Each judge evaluator makes model calls per row on the judge deployment, so one full run (15
-decisions: 14 cases, one of which is a matched pair of two records) costs roughly one call per judge per row and uses
-the judge's tokens-per-minute quota; `string_check` is free. Foundry stores the minimized rows with the run. They
-retain the generated record ID for correlation and are not anonymous. Run the supplied workflow with synthetic data;
+**Cost and data.** Each judge evaluator makes model calls per row on the judge deployment, so one full run of the
+claims pack (16 decisions: 15 cases, one of which is a matched pair of two records) costs roughly one call per judge per
+row and uses the judge's tokens-per-minute quota; `string_check` is free. Foundry stores the minimized rows with the run.
+They retain the generated record ID for correlation and are not anonymous. Run the supplied workflow with synthetic data;
 see the [privacy policy](privacy.md) before adapting it to real cases.
 
 **No side effects.** `--dry-run` only reads records and writes the would-be payload to `results/`; it never calls

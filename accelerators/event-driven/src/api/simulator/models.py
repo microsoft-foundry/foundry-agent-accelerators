@@ -25,11 +25,25 @@ class PolicyIn(BaseModel):
     lapsed_on: str | None = None
 
 
+class EvidenceDocIn(BaseModel):
+    """A document for a pack's EVIDENCE manifest: metadata and extracted fields, not the file itself (Phase 1)."""
+
+    doc_type: Kind
+    doc_id: str | None = Field(default=None, pattern=r"^DOC-[A-Z0-9-]{1,40}$")
+    content_type: str | None = Field(default=None, pattern=r"^[a-z]+/[a-z0-9.+-]{1,60}$")
+    pages: int | None = Field(default=None, ge=1, le=10000)
+    analyzer: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$")
+    ref: str | None = Field(default=None, max_length=512)
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    fields: dict = {}
+
+
 class ClaimIn(BaseModel):
     lob: str = DEFAULT_LOB
     policy_id: str = Field(validation_alias=AliasChoices("policy_id", WIRE["reference_id_field"]))
     claimant: dict = Field(validation_alias=AliasChoices("claimant", WIRE["submitter_field"]))
     loss: dict = Field(validation_alias=AliasChoices("loss", WIRE["details_field"]))
+    evidence: list[EvidenceDocIn] = []
     scenario: str | None = None
     history_only: bool = False
     synthetic: bool = False
@@ -108,12 +122,14 @@ class FollowUpIn(BaseModel):
 
 
 class DocumentsIn(BaseModel):
-    """Synthetic submitter-supplied items for a record waiting on more information."""
+    """Submitter-supplied items. Legacy detail fields need a record waiting on more information; `documents`
+    (packs with an EVIDENCE manifest) can arrive while the record is open."""
 
     loss_date: str | None = None
     description: str | None = None
     photos: int | None = None
     estimate_amount: float | None = None
+    documents: list[EvidenceDocIn] = []
 
 
 class SpansIn(BaseModel):

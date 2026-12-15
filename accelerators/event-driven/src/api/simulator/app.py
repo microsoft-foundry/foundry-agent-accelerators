@@ -43,6 +43,7 @@ from auth import Principal, authenticate, require
 from core.idempotency import Idempotency
 from public_metadata import CLOSE_OUTCOMES, DEMO_SCENARIOS, RECORD_CATEGORIES, SECTION_IDS
 from simulator.routing_metrics import is_synthetic, summarize_routing
+from simulator import evidence as evidence_contract
 from store import ConflictError, make_store
 from simulator.models import (DEFAULT_LOB, AgentEventIn, ApprovalDecisionIn, ApprovalReqIn, ClaimIn, CloseIn,
                               DecisionIn, DocumentsIn, FeedbackIn, FollowUpIn, ModelThrottleIn, PolicyIn, QaIn,
@@ -117,6 +118,37 @@ def _default_history_view(record: dict) -> dict:
 
 
 history_view = getattr(rules, "history_view", _default_history_view)
+EVIDENCE = evidence_contract.manifest(rules)
+APPLY_DOCUMENT = getattr(rules, "apply_document", None)
+
+
+def evidence_entries(docs: list, actor: str, existing: list[dict] | None = None) -> tuple[list[dict], list[str]]:
+    """Validate documents against the pack manifest. Returns (new entries, duplicate doc_ids); raises 422."""
+    raw = [d.model_dump(exclude_none=True) for d in docs]
+    if raw and not EVIDENCE:
+        raise HTTPException(422, "this scenario pack declares no EVIDENCE manifest")
+    if bad := evidence_contract.unknown_types(raw, EVIDENCE):
+        raise HTTPException(422, f"unknown doc_type: {', '.join(bad)}")
+    seen = {e["doc_id"] for e in existing or []}
+    new, dupes = [], []
+    for doc in raw:
+        if doc.get("doc_id") in seen:
+            dupes.append(doc["doc_id"])
+            continue
+        entry = evidence_contract.normalize(doc, EVIDENCE[doc["doc_type"]], received_at=rules.now(), received_by=actor)
+        seen.add(entry["doc_id"])
+        new.append(entry)
+    return new, dupes
+
+
+def attach_evidence(record: dict, entries: list[dict]) -> None:
+    for entry in entries:
+        evidence_contract.apply(record, entry, EVIDENCE, "loss", APPLY_DOCUMENT)
+
+
+def evidence_event_detail(entries: list[dict]) -> list[dict]:
+    return [{"doc_id": e["doc_id"], "doc_type": e["doc_type"], "fields": sorted(e["fields"]),
+             "low_confidence": evidence_contract.low_fields(e, EVIDENCE)} for e in entries]
 
 # Personal details (the submitter, the reference holder and these details fields) need the read_personal role.
 PERSONAL_ROLE = ROLES["read_personal"]
@@ -1463,6 +1495,8 @@ def claim_detail(claim_id: str, p: Principal = Depends(require(ROLES["read"]))):
     c = case_view(strip(get_claim(claim_id)), p)
     c["events"] = [audit_event_view(e, p) for e in store.query(f"ev|{claim_id}")]
     c["mode"] = mode_for(c)
+    if EVIDENCE and p.has(PERSONAL_ROLE):
+        c["evidence_status"] = evidence_contract.status(c, EVIDENCE)
     return c
 
 
@@ -1492,11 +1526,14 @@ def claim_context(claim_id: str, request: Request, p: Principal = Depends(requir
         c = mutate_claim(claim_id, upd)
     view = case_view(
         {k: v for k, v in strip(c).items()
-         if k not in ("qa", "dispatches", "feedback", "synthetic", "demo_batch_id", "run")}, p)
+         if k not in ("qa", "dispatches", "feedback", "synthetic", "demo_batch_id", "run", "evidence")}, p)
     result = {RECORD_CONTEXT_KEY: view, REFERENCE_CONTEXT_KEY: reference_view(strip(policy) if policy else None, p),
               "prior_records": prior, "rule_flags": {k: v for k, v in flags.items() if k != "amount"},
               "mode": mode_for(c), "approvals": approvals, "routes": rules.QUEUES}
-    if not p.has(PERSONAL_ROLE):
+    if p.has(PERSONAL_ROLE):
+        if EVIDENCE:
+            result["evidence"] = evidence_contract.status(c, EVIDENCE)
+    else:
         # History entries and scenario rule flags can nest customer-supplied values under arbitrary labels.
         result["prior_records"] = [{"id": x["id"]} for x in prior]
         result["rule_flags"] = {key: flags[key] for key in getattr(rules, "EVAL_RULE_FLAGS", ())
@@ -1521,15 +1558,19 @@ def submit_claim(body: ClaimIn, p: Principal = Depends(require(ROLES["submit"]))
     if body.demo_batch_id and not body.synthetic:
         raise HTTPException(422, "demo_batch_id requires a synthetic record")
     cid = f"{RECORD_PREFIX}-{uuid.uuid4().hex[:6].upper()}"
+    entries, _ = evidence_entries(body.evidence, p.name)
     claim = {"id": cid, "lob": body.lob, "policy_id": body.policy_id, "claimant": body.claimant, "loss": body.loss,
              "scenario": body.scenario, "history_only": body.history_only,
              "synthetic": body.synthetic, "demo_batch_id": body.demo_batch_id,
              "status": "closed" if body.history_only else "new",
              "timings": {"submitted_at": rules.now()}, "triage": {}, "decisions": [], "approvals": []}
+    attach_evidence(claim, entries)
     store.insert("claim", cid, claim)
     if not body.history_only:
         event(cid, "submitted", p, scenario=body.scenario, lob=body.lob, synthetic=body.synthetic,
               demo_batch_id=body.demo_batch_id)
+        if entries:
+            event(cid, "evidence_received", p, documents=evidence_event_detail(entries))
         eid = publish(f"{EVENT_PREFIX}.Submitted", cid)
         event(cid, "event_published", API_ACTOR, type=f"{EVENT_PREFIX}.Submitted", event_id=eid)
     return claim
@@ -1692,18 +1733,36 @@ def schedule_follow_up(claim_id: str, body: FollowUpIn, request: Request, idempo
 @app.post(f"{RECORD_PATH}/{{claim_id}}/documents")
 def add_documents(claim_id: str, body: DocumentsIn, p: Principal = Depends(require(ROLES["submit"]))):
     """Submitter upload (portal). Deliberately publishes no event: the follow-up diary picks it up at the next
-    diary date. A production system could also publish an event here to re-triage immediately."""
+    diary date. A production system could also publish an event here to re-triage immediately.
+
+    Legacy detail fields need a needs_info record. `documents` (pack EVIDENCE manifest) are accepted on any record
+    that is not closed and are deduplicated on doc_id, so a redelivered upload is recorded once."""
     c = get_claim(claim_id)
-    if c["status"] != "needs_info":
-        raise HTTPException(409, f"claim is {c['status']}, not needs_info")
     fields = {"date": body.loss_date, "description": body.description, "photos": body.photos,
               "estimate_amount": body.estimate_amount}
     fields = {k: v for k, v in fields.items() if v is not None}
-    if not fields:
+    if not fields and not body.documents:
         raise HTTPException(400, "nothing to add")
-    mutate_claim(claim_id, lambda x: x["loss"].update(fields))
-    event(claim_id, "documents_received", p, fields=sorted(fields))
-    return {"accepted": True, "updated": sorted(fields)}
+    if fields and c["status"] != "needs_info":
+        raise HTTPException(409, f"claim is {c['status']}, not needs_info")
+    if c["status"] == "closed":
+        raise HTTPException(409, "claim is closed")
+    evidence_entries(body.documents, p.name)  # validate before any write
+    added: list[dict] = []
+    duplicates: list[str] = []
+
+    def upd(x):
+        new, dupes = evidence_entries(body.documents, p.name, x.get("evidence"))
+        added[:], duplicates[:] = new, dupes
+        x["loss"].update(fields)
+        attach_evidence(x, new)
+    mutate_claim(claim_id, upd)
+    if fields:
+        event(claim_id, "documents_received", p, fields=sorted(fields))
+    if added:
+        event(claim_id, "evidence_received", p, documents=evidence_event_detail(added))
+    return {"accepted": True, "updated": sorted(fields), "documents": [e["doc_id"] for e in added],
+            "duplicates": duplicates}
 
 
 @app.post(f"{RECORD_PATH}/{{claim_id}}/approval-requests")
@@ -1765,6 +1824,8 @@ def auto_resolve(claim_id: str, body: ResolveIn, request: Request, idempotency_k
         conf = cfg()
         flags = rules.rule_flags(c, policy, all_claims())
         ok, reasons, payout = rules.auto_resolve_check(c, policy, flags, conf, mode_for(c, conf))
+        if missing := evidence_contract.violations(c, EVIDENCE, "resolve"):
+            ok, reasons = False, [*reasons, *missing]
         note_enforcement(request, action="auto_resolve", mode=mode_for(c, conf), rule_flags=flags,
                          auto_limit=conf.get("auto_limit"), violations=reasons, payout=payout,
                          verdict="accepted" if ok else "rejected")

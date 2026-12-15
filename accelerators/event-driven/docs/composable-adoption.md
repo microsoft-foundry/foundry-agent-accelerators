@@ -149,6 +149,9 @@ These are ideas, ordered roughly by value-to-effort. ✅ means it shipped in thi
   accepted intake aliases, but a different data model still needs a façade or a core-model change (see
   [scenarios/README.md](../scenarios/README.md#wire-contract-and-shared-record-envelope)).
 - Console labels come from each pack's `CONSOLE` block, but the envelope fields behind them are still claims-shaped.
-- The follow-up diary's document upload (`/documents`) assumes claims fields; packs that need it should extend `DocumentsIn`.
+- The follow-up diary's legacy field upload (`/documents` with `photos`, `estimate_amount` and similar) assumes claims
+  fields. Packs that declare an [`EVIDENCE` manifest](../scenarios/README.md#evidence-optional) send typed
+  `documents` instead, which work for any domain. Document files and storage are not yet part of the accelerator:
+  documents arrive as metadata plus extracted fields.
 - All five shipped packs have passed the LangGraph live gate on the shared demo deployment. Run a new customer's pack
   in its own environment before calling it ready.
