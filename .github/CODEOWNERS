@@ -1,5 +1,5 @@
 # Current workshop maintainers, all verified with write access or higher to this repository.
-* @markproy @dbarkol @mairatanke @skhurpa-ms
+* @markproy @dbarkol @mairatanke @skhurpa-ms @szamarin
 
 # Security-sensitive paths: repository admin and the two verified Security Maintainers.
 /.github/ @markproy @dbarkol @mairatanke
