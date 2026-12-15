@@ -1,9 +1,7 @@
-# The source repository's maintainers do not currently have confirmed write access here.
-# @markproy is the verified Maintain-level owner for this repository; add accelerator maintainers
-# after granting them target-repository write access.
-* @markproy
+# Current workshop maintainers, all verified with write access or higher to this repository.
+* @markproy @dbarkol @mairatanke @skhurpa-ms
 
-# Security-sensitive monorepo paths.
-/.github/ @markproy
-/accelerators/event-driven/src/api/core/auth.py @markproy
-/accelerators/event-driven/infra/ @markproy
+# Security-sensitive paths: repository admin and the two verified Security Maintainers.
+/.github/ @markproy @dbarkol @mairatanke
+/accelerators/event-driven/src/api/core/auth.py @markproy @dbarkol @mairatanke
+/accelerators/event-driven/infra/ @markproy @dbarkol @mairatanke
