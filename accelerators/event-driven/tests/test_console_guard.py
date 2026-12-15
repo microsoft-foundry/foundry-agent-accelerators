@@ -2,10 +2,13 @@
 
 import importlib.util
 import json
+from io import BytesIO
 from pathlib import Path
 
 import httpx
 import pytest
+from PIL import Image
+from pypdf import PdfWriter
 from fastapi.testclient import TestClient
 
 SERVER = Path(__file__).resolve().parents[1] / "src" / "console" / "server.py"
@@ -74,6 +77,71 @@ def test_proxy_refuses_traversal_and_absolute_urls(console, monkeypatch, path):
     monkeypatch.setattr(console.client, "request", lambda *a, **k: calls.append(a))
     r = TestClient(console.app, base_url="http://127.0.0.1:8770").get(path)
     assert r.status_code == 400 and calls == []
+
+
+def test_document_proxy_preserves_inline_and_no_store_headers(console, monkeypatch):
+    upstream = httpx.Response(200, content=b"%PDF-1.7", headers={
+        "content-type": "application/pdf",
+        "content-disposition": 'inline; filename="DOC-1.pdf"',
+        "cache-control": "private, no-store, max-age=0",
+        "x-content-type-options": "nosniff",
+    })
+    monkeypatch.setattr(console.client, "request", lambda *args, **kwargs: upstream)
+    monkeypatch.setattr(console, "token", lambda: "test-token")
+
+    response = TestClient(console.app, base_url="http://127.0.0.1:8770").get(
+        "/api/claims/CLM-1/documents/DOC-1")
+
+    assert response.content == b"%PDF-1.7"
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"] == 'inline; filename="DOC-1.pdf"'
+    assert response.headers["cache-control"] == "private, no-store, max-age=0"
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_pdf_preview_renders_requested_page_with_bounded_dimensions(console, monkeypatch):
+    writer = PdfWriter()
+    writer.add_blank_page(width=300, height=400)
+    writer.add_blank_page(width=4000, height=2000)
+    pdf = BytesIO()
+    writer.write(pdf)
+    calls = []
+
+    def upstream(method, path):
+        calls.append((method, path))
+        return httpx.Response(200, content=pdf.getvalue(), headers={"content-type": "application/pdf"})
+
+    monkeypatch.setattr(console, "api", upstream)
+    client = TestClient(console.app, base_url="http://127.0.0.1:8770")
+    response = client.get(f"/api{console.RECORD_PATH}/CLM-1/documents/DOC-1/preview?page=2")
+
+    assert calls == [("GET", f"{console.RECORD_PATH}/CLM-1/documents/DOC-1")]
+    assert response.status_code == 200 and response.headers["content-type"] == "image/png"
+    assert response.headers["x-document-pages"] == "2"
+    assert "no-store" in response.headers["cache-control"]
+    with Image.open(BytesIO(response.content)) as image:
+        assert image.size == (1600, 800)
+    assert client.get(f"/api{console.RECORD_PATH}/CLM-1/documents/DOC-1/preview?page=3").status_code == 422
+
+
+@pytest.mark.parametrize("status", [403, 404, 502])
+def test_pdf_preview_preserves_upstream_failure(console, monkeypatch, status):
+    monkeypatch.setattr(console, "api", lambda *args: httpx.Response(status, json={"detail": "unavailable"}))
+    response = TestClient(console.app, base_url="http://127.0.0.1:8770").get(
+        f"/api{console.RECORD_PATH}/CLM-1/documents/DOC-1/preview")
+    assert response.status_code == status and response.json() == {"detail": "unavailable"}
+
+
+@pytest.mark.parametrize("content_type,content,status", [
+    ("image/png", b"image", 415),
+    ("application/pdf", b"%PDF-invalid", 422),
+])
+def test_pdf_preview_reports_unsupported_or_corrupt_content(console, monkeypatch, content_type, content, status):
+    monkeypatch.setattr(console, "api", lambda *args: httpx.Response(
+        200, content=content, headers={"content-type": content_type}))
+    response = TestClient(console.app, base_url="http://127.0.0.1:8770").get(
+        f"/api{console.RECORD_PATH}/CLM-1/documents/DOC-1/preview")
+    assert response.status_code == status and response.json()["detail"]
 
 
 def test_evaluation_endpoint_returns_only_local_aggregate_summary(console, tmp_path, monkeypatch):
@@ -230,6 +298,40 @@ def test_console_reports_missing_application_id_without_querying_azure(console, 
     assert client.get("/health").status_code == 200
     result = client.get("/demo/health")
     assert result.status_code == 503 and "AZURE_APPLICATION_INSIGHTS_APP_ID" in result.json()["detail"]
+
+
+def test_scenario_files_are_declared_at_intake_then_rendered_onto_the_same_doc_ids(console, monkeypatch):
+    calls = []
+
+    def upstream(method, path, **kwargs):
+        calls.append((method, path, kwargs))
+        return httpx.Response(201, json={"id": "CLM-ABC123"} if path == console.RECORD_PATH else {})
+
+    monkeypatch.setattr(console, "api", upstream)
+    console.submit("s4_rear_end")
+    intake = next(k["json"] for m, p, k in calls if p == console.RECORD_PATH and not k["json"]["history_only"])
+    declared = {d["doc_type"]: d["doc_id"] for d in intake["evidence"]}
+    assert all("file" not in d for d in intake["evidence"])
+    uploads = [k for m, p, k in calls if p == f"{console.RECORD_PATH}/CLM-ABC123/documents"]
+    assert {u["data"]["doc_type"]: u["data"]["doc_id"] for u in uploads} == declared
+    mimes = {u["data"]["doc_type"]: u["files"]["file"][2] for u in uploads}
+    assert mimes == {"damage_photos": "image/jpeg", "repair_estimate": "application/pdf", "police_report": "application/pdf"}
+    police = next(u for u in uploads if u["data"]["doc_type"] == "police_report")
+    assert police["data"]["pages"] == "2" and police["files"]["file"][1].startswith(b"%PDF-")
+
+
+def test_sample_evidence_button_declares_and_attaches_pack_files(console, monkeypatch):
+    calls = []
+    monkeypatch.setattr(console, "api", lambda method, path, **kwargs: calls.append((path, kwargs)) or
+                        httpx.Response(200, json={"accepted": True}))
+    client = TestClient(console.app, base_url="http://127.0.0.1:8770")
+    assert client.post("/demo/records/x/sample-documents", headers=SAME_ORIGIN).status_code == 422
+    response = client.post(f"/demo/records/{console.WIRE['record_prefix']}-ABC123/sample-documents", headers=SAME_ORIGIN)
+    assert response.status_code == 200 and len(response.json()["attached"]) == 2
+    (_, declare), *uploads = calls
+    assert "loss_date" in declare["json"] and "loss_date_days_ago" not in declare["json"]
+    assert all("file" not in d and d["doc_id"] for d in declare["json"]["documents"])
+    assert [u["data"]["doc_id"] for _, u in uploads] == [d["doc_id"] for d in declare["json"]["documents"]]
 
 
 def test_demo_load_rejects_mismatched_scenario_before_submitting(console, monkeypatch):

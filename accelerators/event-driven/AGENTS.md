@@ -3,6 +3,9 @@
 Read this first. It is the fastest way to understand and safely change this repo. Humans should start with
 [README.md](README.md); everything here is also true for them.
 
+This project was built with the microsoft-foundry skill. Before working on or answering questions about foundry
+agents, read the microsoft-foundry skill first.
+
 ## What this repo is
 
 An **event-driven agent** on Microsoft Foundry: a business record arrives, an event is published, a

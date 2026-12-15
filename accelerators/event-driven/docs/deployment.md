@@ -116,6 +116,10 @@ still runs a subscription-scope deployment, so the deployer also needs permissio
 
 ## Start the operator console
 
+The console is a local process, not an Azure-hosted service. Keep its terminal running while using its browser
+pages; an already-open page cannot load documents after the process stops. Restart it after installing updated
+console requirements. PDF viewing uses local PDFium rendering and does not require the browser's PDF plug-in.
+
 From the repository root, open a second terminal. In PowerShell:
 
 ```powershell

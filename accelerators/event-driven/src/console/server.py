@@ -15,25 +15,30 @@ import logging
 import math
 import os
 import random
+import re
 import sys
 import time
 import uuid
 from collections.abc import Callable, Iterator
+from contextlib import closing
+from io import BytesIO
 from pathlib import Path
 from threading import Lock
 from typing import Literal
 from urllib.parse import urlparse
 
 import httpx
+import pypdfium2 as pdfium
 import uvicorn
 from azure.identity import AzureCliCredential
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).parent))
 import azd_env  # noqa: E402
+import documents  # noqa: E402
 import scenarios  # noqa: E402
 import health_queries  # noqa: E402
 
@@ -444,6 +449,47 @@ def list_scenarios():
     return scenarios.SCENARIOS
 
 
+def split_files(record: dict) -> tuple[dict, list[tuple[dict, dict]]]:
+    """Remove `file` specs from a record's evidence, giving each such document a doc_id to attach its bytes to."""
+    files, evidence = [], []
+    for entry in record.get("evidence") or []:
+        entry = dict(entry)
+        spec = entry.pop("file", None)
+        if spec:
+            entry.setdefault("doc_id", f"DOC-{uuid.uuid4().hex[:8].upper()}")
+            files.append((entry, spec))
+        evidence.append(entry)
+    return ({**record, "evidence": evidence} if "evidence" in record else record), files
+
+
+def _fill(value, record_id: str):
+    if isinstance(value, str):
+        return value.replace("{record_id}", record_id)
+    if isinstance(value, list):
+        return [_fill(v, record_id) for v in value]
+    if isinstance(value, dict):
+        return {k: _fill(v, record_id) for k, v in value.items()}
+    return value
+
+
+def attach_files(record_id: str, files: list[tuple[dict, dict]]) -> list[str]:
+    """Render each declared document and upload its bytes. Failures are logged; the record stays metadata-only."""
+    attached = []
+    for entry, spec in files:
+        try:
+            content, mime, pages = documents.render(_fill(spec, record_id))
+            data = {"doc_type": entry["doc_type"], "doc_id": entry["doc_id"]}
+            if mime == "application/pdf":
+                data["pages"] = str(pages)
+            ext = {"application/pdf": "pdf", "image/jpeg": "jpg"}[mime]
+            ok(api("POST", f"{RECORD_PATH}/{record_id}/documents", data=data,
+                   files={"file": (f"{entry['doc_id']}.{ext}", content, mime)}))
+            attached.append(entry["doc_id"])
+        except Exception as exc:  # noqa: BLE001 - a demo file must never break record submission
+            logging.warning("could not attach %s to %s: %s", entry.get("doc_id"), record_id, exc)
+    return attached
+
+
 def submit(key: str, *, plan: dict | None = None, batch_id: str | None = None,
            on_submit: Callable[[str], None] | None = None) -> list[str]:
     if plan is None:
@@ -462,10 +508,12 @@ def submit(key: str, *, plan: dict | None = None, batch_id: str | None = None,
         return result
 
     for h in plan["history"]:
-        ok(api("POST", RECORD_PATH, json=wire_record(h, history=True)))
+        ok(api("POST", RECORD_PATH, json=wire_record(split_files(h)[0], history=True)))
     ids = []
     for c in plan["claims"]:  # plan keys follow the internal envelope
-        record_id = ok(api("POST", RECORD_PATH, json=wire_record(c)))["id"]
+        record, files = split_files(c)
+        record_id = ok(api("POST", RECORD_PATH, json=wire_record(record)))["id"]
+        attach_files(record_id, files)
         ids.append(record_id)
         if on_submit is not None:
             on_submit(record_id)
@@ -480,6 +528,22 @@ def run_scenario(key: str):
     if key not in scenarios.SCENARIOS:
         raise HTTPException(404, "unknown scenario")
     return {"scenario": key, "records": submit(key)}
+
+
+@app.post("/demo/records/{record_id}/sample-documents")
+def add_sample_documents(record_id: str):
+    """The pack's CONSOLE sample_documents: declared with their extracted fields, then their files attached."""
+    sample = dict(PAGE_PACK.get("sample_documents") or {})
+    if not sample:
+        raise HTTPException(404, "this scenario pack has no sample documents")
+    if not re.fullmatch(rf"{WIRE['record_prefix']}-[A-Z0-9]{{6}}", record_id):
+        raise HTTPException(422, "invalid record id")
+    days = sample.pop("loss_date_days_ago", 0) or 0
+    sample["loss_date"] = time.strftime("%Y-%m-%d", time.localtime(time.time() - days * 86400))
+    body, files = split_files({**sample, "evidence": sample.pop("documents", [])})
+    body["documents"] = body.pop("evidence")
+    result = ok(api("POST", f"{RECORD_PATH}/{record_id}/documents", json=body))
+    return {**result, "attached": attach_files(record_id, files)}
 
 
 @app.post("/demo/burst")
@@ -701,6 +765,47 @@ def routine_runs(limit: int = 25):
     return [{k: x.get(k) for k in keep if k in x} for x in data]
 
 
+# PDFium calls must be serialized, including document lifetime.
+_pdf_preview_lock = Lock()
+
+
+@app.get(f"/api{RECORD_PATH}/{{record_id}}/documents/{{doc_id}}/preview")
+def document_preview(record_id: str, doc_id: str, page: int = Query(1, ge=1)):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", record_id):
+        raise HTTPException(400, "invalid record id")
+    if not re.fullmatch(r"DOC-[A-Z0-9-]{1,40}", doc_id):
+        raise HTTPException(400, "invalid document id")
+    upstream = api("GET", f"{RECORD_PATH}/{record_id}/documents/{doc_id}")
+    if upstream.status_code != 200:
+        return Response(upstream.content, status_code=upstream.status_code,
+                        media_type=upstream.headers.get("content-type", "application/json"))
+    if upstream.headers.get("content-type", "").split(";")[0] != "application/pdf":
+        raise HTTPException(415, "page previews require a PDF")
+    with _pdf_preview_lock:
+        try:
+            with pdfium.PdfDocument(upstream.content) as document:
+                page_count = len(document)
+                if page > page_count:
+                    raise HTTPException(422, f"PDF has {page_count} pages; page {page} is unavailable")
+                with closing(document[page - 1]) as pdf_page:
+                    width, height = pdf_page.get_size()
+                    if not all(math.isfinite(value) and value > 0 for value in (width, height)):
+                        raise ValueError("invalid PDF page dimensions")
+                    scale = min(1.5, 1600 / max(width, height))
+                    with closing(pdf_page.render(scale=scale)) as bitmap:
+                        with bitmap.to_pil() as image:
+                            output = BytesIO()
+                            image.save(output, format="PNG")
+        except (pdfium.PdfiumError, ValueError) as exc:
+            logging.getLogger(__name__).warning("Cannot preview PDF %s/%s: %s", record_id, doc_id, exc)
+            raise HTTPException(422, "Cannot render this PDF. Download the original to inspect it.") from exc
+    return Response(output.getvalue(), media_type="image/png", headers={
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+        "X-Document-Pages": str(page_count),
+    })
+
+
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
 async def proxy(path: str, request: Request):
     if ".." in path.split("/") or "://" in path:
@@ -720,7 +825,10 @@ async def proxy(path: str, request: Request):
             if isinstance(error_id, str) and len(error_id) == 32 and all(c in "0123456789abcdef" for c in error_id):
                 detail["error_id"] = error_id
         return JSONResponse(detail, status_code=r.status_code)
-    return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type", "application/json"))
+    response_headers = {name: r.headers[name] for name in (
+        "content-disposition", "cache-control", "x-content-type-options") if name in r.headers}
+    return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type", "application/json"),
+                    headers=response_headers)
 
 
 if __name__ == "__main__":

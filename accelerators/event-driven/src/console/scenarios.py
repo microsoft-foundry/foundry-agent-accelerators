@@ -37,19 +37,89 @@ def _policy(holder: str, lob="auto", inception_days_ago=400, lapsed_days_ago: in
     return p
 
 
-def _evidence(loss: dict, estimate_confidence: float) -> list[dict]:
-    """Synthetic documents behind the claim's fields (pre-extracted; no files, no real PII)."""
+# Simulated files (scenarios/README.md#simulated-files): data only; src/console/documents.py renders them.
+# Photo assets live in console/assets/. Shops and agencies are fictitious.
+PHOTO_ASSETS = {("auto", "glass"): "auto-glass.jpg", ("auto", "collision"): "auto-collision.jpg",
+                ("auto", "comprehensive"): "auto-hail.jpg", ("property", "water"): "property-water.jpg",
+                ("property", "wind"): "property-wind.jpg", ("property", "glass"): "property-glass.jpg"}
+ESTIMATES = {  # peril -> (issuer, title, [(line item, share of total)]); the last item takes the remainder
+    "glass": ("Proseware Auto Glass", "Glass replacement quote", [
+        ("Windshield glass, OEM equivalent", 0.6), ("Urethane kit and moldings", 0.1), ("Installation labor", 0.3)]),
+    "collision": ("Northwind Collision Center", "Repair estimate", [
+        ("Body panels, repair or replace", 0.3), ("Bumper, trim and lamps", 0.2), ("Sensors and electrical", 0.08),
+        ("Body labor", 0.24), ("Paint and materials", 0.18)]),
+    "injury": ("Northwind Collision Center", "Damage appraisal", [
+        ("Structural and frame repair", 0.45), ("Airbag and restraint system", 0.2), ("Body panels and glass", 0.2),
+        ("Towing and storage", 0.03), ("Paint and materials", 0.12)]),
+    "comprehensive": ("Northwind Collision Center", "Hail repair estimate", [
+        ("Paintless dent repair, hood", 0.4), ("Paintless dent repair, roof", 0.45), ("Shop supplies", 0.15)]),
+    "towing": ("Tailspin Towing", "Tow invoice", [("Hook-up fee", 0.5), ("Mileage (6 mi)", 0.3),
+                                                   ("After-hours surcharge", 0.2)]),
+    "theft": ("Adventure Works Valuation", "Vehicle market valuation", [
+        ("Base market value", 0.92), ("Options and condition adjustment", 0.08)]),
+    "water": ("Fabrikam Restoration & Plumbing", "Mitigation and repair estimate", [
+        ("Emergency plumbing repair", 0.08), ("Water extraction and drying", 0.22),
+        ("Drywall and ceiling repair", 0.3), ("Flooring replacement", 0.4)]),
+    "wind": ("Litware Roofing", "Roof replacement estimate", [
+        ("Tear-off and disposal", 0.12), ("Roof deck and underlayment", 0.18), ("Shingles and installation", 0.4),
+        ("Interior water damage repair", 0.3)]),
+}
+PROPERTY_GLASS = ("Wingtip Glass & Glazing", "Glazier quote", [("Window pane, double glazed", 0.65),
+                                                                ("Installation labor", 0.35)])
+
+
+def _usd(value: float) -> str:
+    return f"USD {value:,.2f}"
+
+
+def _estimate_file(person, policy, loss, lob, handwritten: bool) -> dict:
+    issuer, title, items = PROPERTY_GLASS if (lob, loss["peril"]) == ("property", "glass") else \
+        ESTIMATES["injury"] if loss.get("injury") else ESTIMATES.get(loss["peril"], ESTIMATES["collision"])
+    total, rows, used = float(loss["estimate_amount"]), [], 0.0
+    for i, (item, share) in enumerate(items):
+        amount = round(total - used, 2) if i == len(items) - 1 else round(total * share, 2)
+        used += amount
+        rows.append([item, _usd(amount)])
+    return {"kind": "pdf", "scan": handwritten, "issuer": issuer, "title": title,
+            "issuer_lines": [f"{person['city']} {person['zip']}", "Synthetic shop for the Contoso Mutual demo"],
+            "pages": [{"fields": [["Customer", person["name"]], ["Policy", policy["id"]],
+                                  ["Date of loss", loss.get("date") or "not stated"],
+                                  ["Insured item", "Vehicle" if lob == "auto" else "Dwelling"]],
+                       "table": {"columns": ["Description", "Amount"], "rows": rows},
+                       "totals": [["Total", _usd(total)]]}]}
+
+
+def _police_file(person, loss) -> dict:
+    other = loss.get("other_party") or {}
+    return {"kind": "pdf", "issuer": f"{person['city']} Police Department (synthetic)", "title": "Traffic collision report",
+            "issuer_lines": ["Records Division"],
+            "pages": [{"heading": "Report summary",
+                       "fields": [["Report number", loss["police_report"]], ["Date of incident", loss.get("date") or ""],
+                                  ["Location", loss.get("location", "")], ["Driver 1", person["name"]],
+                                  ["Driver 2 insurer", other.get("insurer", "Unknown")],
+                                  ["Injuries reported", "Yes" if loss.get("injury") else "No"]]},
+                      {"heading": "Officer narrative",
+                       "text": [f"Driver 1 ({person['name']}) stated: {loss.get('description', '')}",
+                                "Vehicles were documented at the scene. Statements and diagram on file."]}]}
+
+
+def _evidence(person: dict, policy: dict, loss: dict, lob: str, estimate_confidence: float) -> list[dict]:
+    """Synthetic documents behind the claim's fields: pre-extracted values plus a `file` the simulator renders."""
     docs = []
     if loss.get("photos"):
         docs.append({"doc_type": "damage_photos", "content_type": "image/jpeg", "pages": loss["photos"],
-                     "analyzer": "seeded", "fields": {"photos": {"value": loss["photos"], "confidence": 0.99}}})
+                     "analyzer": "seeded", "fields": {"photos": {"value": loss["photos"], "confidence": 0.99}},
+                     "file": {"kind": "photos", "asset": PHOTO_ASSETS.get((lob, loss["peril"]), ""),
+                              "count": loss["photos"], "taken": loss.get("date") or ""}})
     if loss.get("estimate_amount"):
         docs.append({"doc_type": "repair_estimate", "content_type": "application/pdf", "pages": 1,
                      "analyzer": "seeded", "fields": {"estimate_amount": {
-                         "value": loss["estimate_amount"], "confidence": estimate_confidence, "page": 1}}})
+                         "value": loss["estimate_amount"], "confidence": estimate_confidence, "page": 1}},
+                     "file": _estimate_file(person, policy, loss, lob, handwritten=estimate_confidence < 0.85)})
     if loss.get("police_report"):
         docs.append({"doc_type": "police_report", "content_type": "application/pdf", "pages": 2, "analyzer": "seeded",
-                     "fields": {"police_report": {"value": loss["police_report"], "confidence": 0.98, "page": 1}}})
+                     "fields": {"police_report": {"value": loss["police_report"], "confidence": 0.98, "page": 1}},
+                     "file": _police_file(person, loss)})
     return docs
 
 
@@ -58,7 +128,7 @@ def _claim(person, policy, peril, amount, desc, days_ago=2, photos=3, injury=Fal
     loss = {"date": _d(days_ago) if days_ago is not None else None, "peril": peril, "estimate_amount": amount,
             "description": desc, "photos": photos, "injury": injury, "location": f"{person['city']} {person['zip']}", **extra}
     return {"lob": lob, "policy_id": policy["id"], "claimant": person, "loss": loss,
-            "evidence": _evidence(loss, estimate_confidence)}
+            "evidence": _evidence(person, policy, loss, lob, estimate_confidence)}
 
 
 SCENARIOS = {
@@ -172,10 +242,21 @@ CONSOLE = {
                          "loss_date_days_ago": 3,
                          "documents": [
                              {"doc_type": "damage_photos", "content_type": "image/jpeg", "pages": 4, "analyzer": "seeded",
-                              "fields": {"photos": {"value": 4, "confidence": 0.99}}},
+                              "fields": {"photos": {"value": 4, "confidence": 0.99}},
+                              "file": {"kind": "photos", "asset": "auto-collision.jpg", "count": 4}},
                              {"doc_type": "repair_estimate", "content_type": "application/pdf", "pages": 2,
                               "analyzer": "seeded", "fields": {"estimate_amount": {"value": 2350, "confidence": 0.93,
-                                                                                   "page": 2}}}]},
+                                                                                   "page": 2}},
+                              "file": {"kind": "pdf", "issuer": "Northwind Collision Center", "title": "Repair estimate",
+                                       "issuer_lines": ["Synthetic shop for the Contoso Mutual demo"],
+                                       "pages": [{"fields": [["Claim", "{record_id}"], ["Damage", "Rear bumper and trunk lid"]],
+                                                  "table": {"columns": ["Description", "Amount"], "rows": [
+                                                      ["Rear bumper cover, replace", "USD 760.00"],
+                                                      ["Trunk lid, repair", "USD 540.00"],
+                                                      ["Body labor", "USD 610.00"],
+                                                      ["Paint and materials", "USD 440.00"]]}},
+                                                 {"heading": "Summary", "totals": [["Total", "USD 2,350.00"]],
+                                                  "text": ["Vehicle is drivable. Estimate valid for 30 days."]}]}}]},
 }
 
 WIRE = {

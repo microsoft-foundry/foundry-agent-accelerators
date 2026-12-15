@@ -12,6 +12,7 @@ class FakeModel:
         self.structured_options = None
 
     def bind_tools(self, _tools, **_kwargs):
+        self.tool_names = {tool.name for tool in _tools}
         return FakeToolModel(self)
 
     def with_structured_output(self, _schema, **kwargs):
@@ -33,7 +34,8 @@ class FakeToolModel:
         return AIMessage(content="", tool_calls=[
             {
                 "name": name,
-                "args": {"query": "incident routing"} if name == "search_policy" else {},
+                "args": ({"query": "incident routing"} if name == "search_policy" else
+                         {"doc_id": "DOC-PHOTO-1", "pages": [1]} if name == "read_document" else {}),
                 "id": f"tool-{self.turn}-{index}",
                 "type": "tool_call",
             }
@@ -50,7 +52,7 @@ class FakeStructuredModel:
         return {"parsed": {"route": "platform_oncall"}, "raw": AIMessage(content="structured")}
 
 
-def _run(model, max_tool_calls=6, read_history=lambda: {}):
+def _run(model, max_tool_calls=6, read_history=lambda: {}, read_document=None):
     return run_assessment(
         model=model,
         facts={"rule_flags": {"major_impact": True}},
@@ -63,6 +65,7 @@ def _run(model, max_tool_calls=6, read_history=lambda: {}):
             {"via": "bundled"},
         ),
         read_history=read_history,
+        read_document=read_document,
         max_tool_calls=max_tool_calls,
     )
 
@@ -76,6 +79,8 @@ def test_langgraph_reads_history_and_searches_before_structured_assessment():
     assert model.structured_options["strict"] is True
     assert usage["tool_calls"] == 2
     assert usage["tool_names"] == ["inspect_related_history", "search_policy"]
+    assert model.tool_names == {"inspect_related_history", "search_policy"}
+    assert "read_document" not in model.final_messages[0].content
     assert usage["model_turns"] == 4
     assert sections[0]["section_id"] == "IT-OPS-100.2"
     assert metadata["via"] == "bundled"
@@ -105,6 +110,21 @@ def test_langgraph_history_tool_passes_current_reference_and_related_records_to_
     assert history == ["read"]
     assert any(isinstance(message, ToolMessage) and '"INC-000001"' in message.content
                for message in model.final_messages)
+
+
+def test_langgraph_attaches_read_photo_to_model_and_tracks_page_citation_scope():
+    model = FakeModel(["inspect_related_history", "search_policy", "read_document"])
+
+    _, usage, _, metadata, _ = _run(
+        model, read_document=lambda doc_id: ("image/jpeg", b"\xff\xd8\xffsynthetic image"))
+
+    image_messages = [message for message in model.final_messages
+                      if isinstance(message, HumanMessage) and isinstance(message.content, list)]
+    assert usage["tool_names"] == ["inspect_related_history", "search_policy", "read_document"]
+    assert "read_document" in model.tool_names
+    assert "Use read_document" in model.final_messages[0].content
+    assert metadata["document_reads"] == [{"doc_id": "DOC-PHOTO-1", "pages": [1]}]
+    assert image_messages[0].content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
 def test_langgraph_rejects_batch_that_exceeds_budget_before_required_reads():

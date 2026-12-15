@@ -336,6 +336,21 @@ class Api:
                 raise RuntimeError(f"record API request failed (HTTP {r.status_code})")
             return r.status_code, data
 
+    def download_document(self, record_id: str, doc_id: str) -> tuple[str, bytes]:
+        path = record_url(record_id, f"documents/{doc_id}")
+        with self.tr.span("execute_tool lob-api GET /{record}/documents/{doc_id}", "tool", {
+                "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "GET record document",
+                "http.request.method": "GET", "url.path": path}, input={"doc_id": doc_id}) as span:
+            response = self.c.get(path, headers=self._h())
+            span["attributes"]["http.response.status_code"] = response.status_code
+            if response.status_code >= 400:
+                span["output"] = {"status": response.status_code}
+                raise RuntimeError(f"GET {path} -> {response.status_code}: {response.text[:300]}")
+            content_type = response.headers.get("content-type", "").split(";", 1)[0].lower()
+            span["output"] = {"status": response.status_code, "content_type": content_type,
+                              "bytes": len(response.content)}
+            return content_type, response.content
+
     def flush_trace(self, cid: str) -> None:
         """Best effort: tracing must never change the business outcome."""
         try:
@@ -580,12 +595,15 @@ def assess_with_langgraph(api: Api, ctx: dict) -> tuple[dict, dict, list[dict], 
         keys = (REFERENCE_CONTEXT_KEY, "prior_records", "prior_claims", "references", "rule_flags", "evidence")  # prior_claims: older API builds
         return {key: current[key] for key in keys if key in current}
 
+    def read_document(doc_id: str) -> tuple[str, bytes]:
+        return api.download_document(facts[RECORD_CONTEXT_KEY]["id"], doc_id)
+
     with AIProjectClient(endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"], credential=_cred) as project:
         with project.get_openai_client() as client:
             base_url = str(client.base_url)
     with _langgraph_tracing_lock:
         if not _langgraph_tracing_enabled:
-            enable_auto_tracing(enable_content_recording=CAPTURE_CONTENT)
+            enable_auto_tracing(enable_content_recording=False)
             _langgraph_tracing_enabled = True
     model = ChatOpenAI(
         model=MODEL,
@@ -597,6 +615,25 @@ def assess_with_langgraph(api: Api, ctx: dict) -> tuple[dict, dict, list[dict], 
         use_responses_api=True,
         output_version="responses/v1",
     )
+
+    def trace_messages(messages) -> str:
+        rows = []
+        for message in messages:
+            content = message.content
+            if getattr(message, "name", None) == "read_document":
+                content = "[document evidence redacted]"
+            elif isinstance(content, list) and any(
+                    isinstance(block, dict) and block.get("type") in {"image_url", "input_image"}
+                    for block in content):
+                content = "[image evidence redacted]"
+            elif not isinstance(content, str):
+                content = json.dumps(content, default=str)
+            row = f"[{message.type}] {content}"
+            if getattr(message, "tool_calls", None):
+                row += f"\ntool_calls: {json.dumps(message.tool_calls, default=str)}"
+            rows.append(row)
+        return "\n\n".join(rows)
+
     with tr.span("langgraph reason-and-act", "agent", {
             "gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": AGENT_NAME,
             "gen_ai.request.model": MODEL, "prompt.version": PROMPT_VERSION,
@@ -610,14 +647,13 @@ def assess_with_langgraph(api: Api, ctx: dict) -> tuple[dict, dict, list[dict], 
             knowledge_label=KNOWLEDGE_LABEL,
             retrieve=lambda query: retrieve_policies(tr, [query, *query_variants]),
             read_history=read_history,
+            read_document=read_document if "evidence" in facts else None,
             trace_model=lambda node, instructions, messages: tr.span(f"chat {MODEL}", "llm", {
                 "gen_ai.operation.name": "chat", "gen_ai.request.model": MODEL, "gen_ai.request.temperature": 0,
                 "gen_ai.response.format": "json_schema" if node == "finalize" else "tool_calls",
                 "prompt.version": PROMPT_VERSION, "langgraph.node": node},
                 input={"instructions": instructions,
-                       "input": "\n\n".join(f"[{m.type}] {m.content if isinstance(m.content, str) else json.dumps(m.content, default=str)}"
-                                            + (f"\ntool_calls: {json.dumps(m.tool_calls, default=str)}" if getattr(m, "tool_calls", None) else "")
-                                            for m in messages)}, native=False),
+                       "input": trace_messages(messages)}, native=False),
         )
         span["output"] = {"assessment": result[0], "usage": result[1]}
         return result
@@ -681,9 +717,21 @@ def decide(api: Api, ctx: dict, response_id: str, tag: str = "v1", event: str = 
     retrieved = {s["section_id"] for s in sections if s["section_id"]}
     cited = [c["section_id"] for c in out.get("policy_citations", [])]
     ungrounded = [c for c in cited if c not in retrieved]  # cited something it was never shown
-    mode, route, brief = ctx["mode"], out["route"], out["brief"]
+    document_reads = kb.pop("document_reads", [])
+    brief = dict(out["brief"])
+    document_citations = brief.get("document_citations", [])
+    from document_reading import filter_document_citations
+
+    grounded_document_citations, ungrounded_document_citations = filter_document_citations(
+        document_citations, document_reads)
+    if "document_citations" in brief:
+        brief["document_citations"] = grounded_document_citations
+    mode, route = ctx["mode"], out["route"]
     pri = out["priority"]
     actions = []
+    if ungrounded_document_citations:
+        actions.append({"citation_guard": "unread document citations removed",
+                        "count": len(ungrounded_document_citations)})
     if route == "auto_resolve" and ungrounded:
         route = "supervisor_review"
         actions.append({"citation_guard": "ungrounded citation blocked auto-resolution"})
@@ -750,6 +798,7 @@ def decide(api: Api, ctx: dict, response_id: str, tag: str = "v1", event: str = 
         "event": event, "round": round_ or None, "proposed_route": out["route"], "route": route, "outcome": outcome,
         "mode": mode, "confidence": out["confidence"], "priority": pri, "assessment": out["assessment"],
         "rationale": out["rationale"], "policy_citations": out.get("policy_citations", []),
+        "document_reads": document_reads, "ungrounded_document_citations": ungrounded_document_citations,
         "ungrounded_citations": ungrounded, "retrieved_sections": sorted(retrieved),
         "knowledge": {**kb, "grounding_mode": GROUNDING_MODE, "ms": kb_ms}, "actions": actions, "follow_up": diary,
         "tokens": usage, "llm_ms": llm_ms, "model": MODEL, "agent_runtime": "langgraph", "agent_version": AGENT_VERSION,

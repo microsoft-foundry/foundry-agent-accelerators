@@ -85,8 +85,10 @@ def low_fields(entry: dict, spec: dict) -> list[str]:
     if s.get("min_confidence") is None:
         return []
     return [name for name in s.get("fills", [])
-            if (conf := entry["fields"].get(name, {}).get("confidence")) is not None
-            and conf < float(s["min_confidence"])]
+            if (field := entry["fields"].get(name)) is None
+            or field.get("value") is None
+            or field.get("confidence") is None
+            or field["confidence"] < float(s["min_confidence"])]
 
 
 def status(record: dict, spec: dict) -> dict:
@@ -106,11 +108,15 @@ def status(record: dict, spec: dict) -> dict:
         if entry is not None:
             low += [{"doc_type": doc_type, "doc_id": entry["doc_id"], "field": name}
                     for name in low_fields(entry, spec)]
-    received = [{k: e.get(k) for k in ("doc_id", "doc_type", "label", "pages", "analyzer", "received_at", "fields")}
+    received = [{k: e.get(k) for k in ("doc_id", "doc_type", "label", "content_type", "pages", "analyzer",
+                                       "received_at", "fields")}
+                | {"has_file": bool(e.get("blob"))}
                 for e in record.get("evidence") or []]
     required = [t for t, s in spec.items()
                 if _applies(s, record) and ENFORCED_ACTIONS & set(s.get("required_for", []))]
-    return {"received": received, "required": [{"doc_type": t, "label": label(spec[t], t)} for t in required],
+    return {"received": received,
+            "document_types": [{"doc_type": t, "label": label(s, t)} for t, s in spec.items()],
+            "required": [{"doc_type": t, "label": label(spec[t], t)} for t in required],
             "missing": missing, "low_confidence": low}
 
 

@@ -5,3 +5,5 @@ uvicorn==0.54.0; python_version < "3.11"
 uvicorn==0.56.0; python_version >= "3.11"
 httpx==0.29.0
 azure-identity>=1.27.1
+pypdfium2>=4.30,<6
+Pillow>=11,<14

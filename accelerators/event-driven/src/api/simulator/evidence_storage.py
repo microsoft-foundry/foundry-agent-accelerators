@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from threading import Lock
 
-from azure.core.exceptions import ResourceExistsError
+from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient, ContentSettings
 
 
@@ -25,6 +25,13 @@ class MemoryEvidenceBlobStore:
                 return False
             self.blobs[path] = (data, content_type, sha256)
             return True
+
+    def get(self, path: str) -> tuple[bytes, str, str]:
+        with self.lock:
+            try:
+                return self.blobs[path]
+            except KeyError as exc:
+                raise FileNotFoundError(path) from exc
 
     def delete(self, path: str) -> None:
         with self.lock:
@@ -50,6 +57,17 @@ class AzureEvidenceBlobStore:
             if (existing.metadata or {}).get("sha256") != sha256:
                 raise ValueError("evidence blob path already exists with different content")
             return False
+
+    def get(self, path: str) -> tuple[bytes, str, str]:
+        blob = self.container.get_blob_client(path)
+        try:
+            properties = blob.get_blob_properties()
+            content = blob.download_blob().readall()
+        except ResourceNotFoundError as exc:
+            raise FileNotFoundError(path) from exc
+        content_type = properties.content_settings.content_type or ""
+        sha256 = (properties.metadata or {}).get("sha256", "")
+        return content, content_type, sha256
 
     def delete(self, path: str) -> None:
         self.container.delete_blob(path, delete_snapshots="include")
