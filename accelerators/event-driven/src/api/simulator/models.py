@@ -26,7 +26,7 @@ class PolicyIn(BaseModel):
 
 
 class EvidenceDocIn(BaseModel):
-    """A document for a pack's EVIDENCE manifest: metadata and extracted fields, not the file itself (Phase 1)."""
+    """A document for a pack's EVIDENCE manifest: metadata and extracted fields."""
 
     doc_type: Kind
     doc_id: str | None = Field(default=None, pattern=r"^DOC-[A-Z0-9-]{1,40}$")

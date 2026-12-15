@@ -19,7 +19,7 @@ to one flavor without the other or without a row here.
 | `GROUNDING_MODE` | `bundled` | `bundled`, `foundry-iq`, `none` | `bundled`: keyword search over `src/agent/knowledge` inside the agent, no extra resources. `foundry-iq`: deploys Azure AI Search and a Foundry IQ knowledge base built from the same files. `none`: no policy grounding (not recommended). |
 | `SEARCH_SKU` | `basic` | `basic`, `standard` | Azure AI Search tier, only when `GROUNDING_MODE=foundry-iq`. |
 | `SEARCH_LOCATION` | same as `AZURE_LOCATION` | any Azure AI Search region | Region for the Search service, only when `GROUNDING_MODE=foundry-iq`. Set it if provisioning fails with `InsufficientResourcesAvailable` (the region is out of Search capacity). The agent reaches Search over its public, Entra-only endpoint, so a different region works; expect a few ms of extra latency. |
-| `ENABLE_PRIVATE_NETWORKING` | `false` | `true`, `false` | VNet + NAT, private endpoints for Foundry and Table storage, VNet-injected hosted agents, internal-only API (Service Bus, Event Grid, Search stay public with Entra-only auth). See [private-networking.md](private-networking.md). |
+| `ENABLE_PRIVATE_NETWORKING` | `false` | `true`, `false` | VNet + NAT, private endpoints for Foundry and Table/Blob storage, VNet-injected hosted agents, internal-only API (Service Bus, Event Grid, Search stay public with Entra-only auth). See [private-networking.md](private-networking.md). |
 | `ALLOWED_IP_ADDRESSES` | none | comma-separated IPs/CIDRs | With private networking on: public IPs (your workstation, CI runner) that may still reach the Foundry account for `azd deploy`. |
 | `EGRESS_MODE` | `Enforced` | `Enforced`, `Audit` | Hosted-agent network egress policy (default deny, works with or without private networking). The allow-list is the claims API, the Foundry account, the Search service (`foundry-iq`) and Azure Monitor; add hosts in `infra/bicep/modules/egress.bicep` / `infra/terraform/main.tf`. `Audit` logs unlisted calls instead of blocking them. Test with `EGRESS_CANARY_URL`. |
 | `ALERT_EMAIL` | none | email address | Sends the Event Grid/Service Bus dead-letter, agent-failure and API-error alerts to this address. Alerts exist without it. |
@@ -70,6 +70,8 @@ These are wired by the IaC and hooks. Change them only for advanced scenarios.
 | Variable | Default | Purpose |
 |---|---|---|
 | `TABLE_ENDPOINT` / `TABLE_NAME` | none / `triagesor` | Azure Table storage for records. Without an endpoint the API uses an in-memory store (`STORE_BACKEND=memory`). |
+| `EVIDENCE_BLOB_ENDPOINT` / `EVIDENCE_BLOB_CONTAINER` | set by IaC / `evidence` | Private Blob Storage location for uploaded evidence. The API identity receives Blob Data Contributor on this container. |
+| `MAX_EVIDENCE_BYTES` | `10485760` | Maximum size of one uploaded evidence file; the endpoint accepts PDF, JPEG or PNG. |
 | `EG_TOPIC_ENDPOINT` | none | Event Grid topic the API publishes pointer events to. |
 | `EVENT_TYPE_PREFIX` / `EVENT_SOURCE` | `Contoso.Claims` / `/contoso/claims` | CloudEvent type prefix and source. Change per scenario. |
 | `SB_NAMESPACE` / `SB_QUEUE` | none / `triage-events` | Service Bus queue the dispatcher reads. |

@@ -29,6 +29,27 @@ def test_parse_pointer_preserves_dispatch_run_token():
     )["_dispatch_run_token"] == token
 
 
+def test_parse_pointer_accepts_document_received_events():
+    pointer = main.parse_pointer(json.dumps({
+        main.RECORD_ID_FIELD: RID,
+        "event": "document_received",
+        "documentIds": ["DOC-EST-1"],
+        "eventId": "cloud-event-1",
+    }))
+
+    assert pointer["event"] == "document_received"
+    assert pointer["documentIds"] == ["DOC-EST-1"] and pointer["eventId"] == "cloud-event-1"
+
+
+def test_parse_pointer_rejects_invalid_document_ids():
+    with pytest.raises(ValueError, match="invalid document IDs"):
+        main.parse_pointer(json.dumps({
+            main.RECORD_ID_FIELD: RID,
+            "event": "document_received",
+            "documentIds": ["https://storage.example/file.pdf"],
+        }))
+
+
 def test_parse_pointer_rejects_unknown_events():
     with pytest.raises(ValueError, match="unsupported agent event"):
         main.parse_pointer(json.dumps({main.RECORD_ID_FIELD: RID, "event": "approval_decide"}))
@@ -115,6 +136,51 @@ def test_run_diagnostics_do_not_include_raw_content(monkeypatch, capsys, fails):
     else:
         assert logs[-1]["route"] == main.FALLBACK["default"]
         assert result["follow_up"]["note"] == secret
+
+
+@pytest.mark.parametrize(("follow_up", "expected_round"), [(None, 0), ({"round": 1}, 1)])
+def test_document_received_retriages_from_current_diary_round(monkeypatch, follow_up, expected_round):
+    class FakeAPI:
+        tr = type("Trace", (), {"trace_id": "trace-1"})()
+
+        def __init__(self):
+            self.platform = {}
+
+        def call(self, method, path, body=None, key=None):
+            if path.endswith("/context"):
+                return 200, {main.RECORD_CONTEXT_KEY: {"id": RID, "status": "triaging", "follow_up": follow_up}}
+            return 201, {}
+
+    monkeypatch.setattr(main, "decide", lambda _api, _ctx, _response_id, **kwargs: kwargs)
+    pointer = {
+        main.RECORD_ID_FIELD: RID,
+        "event": "document_received",
+        "documentIds": ["DOC-EST-1"],
+    }
+
+    result = main.triage(FakeAPI(), pointer, "response-1")
+
+    assert result["round_"] == expected_round
+    assert result["event"] == "document_received"
+    assert result["tag"].startswith("docs-")
+
+
+def test_put_on_diary_uses_attempt_tag_for_idempotency(monkeypatch):
+    class FakeAPI:
+        def __init__(self):
+            self.calls = []
+
+        def call(self, method, path, body=None, key=None):
+            self.calls.append((method, path, body, key))
+            return 201, {"due_at": "2026-01-01T00:00:00+00:00"}
+
+    api = FakeAPI()
+    monkeypatch.setattr(main, "FOLLOW_UP", {"minutes": 2, "max_requests": 3})
+    monkeypatch.setattr(main, "schedule_reminder", lambda *_args: {"scheduled": True})
+
+    main.put_on_diary(api, RID, 2, ["photos"], "Please send photos.", "docs-ab12")
+
+    assert api.calls[0][3] == f"{RID}:followup:2:docs-ab12"
 
 
 def test_ungrounded_citation_prevents_auto_resolution(monkeypatch):

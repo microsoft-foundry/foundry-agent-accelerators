@@ -8,9 +8,12 @@ the bar itself.
 Manifest entry, keyed by document type:
     label           Human label for the console (default: the doc type with spaces).
     fills           Detail fields this document supplies; their extracted values are copied onto the record.
-    required_for    Actions that need this document. Phase 1 enforces "resolve" (automatic resolution).
+    required_for    Actions that need this document. The API currently enforces "resolve" (automatic resolution).
     min_confidence  Extracted `fills` fields below this confidence block those actions.
     when            Optional callable(record) -> bool; the document is required only when it returns True.
+
+The optional `DOCUMENTS` pack setting controls later arrivals. `{"on_arrival": "retriage"}` wakes the agent for a
+needs-info record; missing config or `{"on_arrival": "diary"}` leaves it for its scheduled follow-up.
 """
 
 from __future__ import annotations

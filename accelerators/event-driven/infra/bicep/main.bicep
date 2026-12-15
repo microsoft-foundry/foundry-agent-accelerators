@@ -135,6 +135,7 @@ module storage 'modules/storage.bicep' = {
     enablePrivateNetworking: enablePrivateNetworking
     peSubnetId: enablePrivateNetworking ? network!.outputs.peSubnetId : ''
     tableDnsZoneId: enablePrivateNetworking ? network!.outputs.tableDnsZoneId : ''
+    blobDnsZoneId: enablePrivateNetworking ? network!.outputs.blobDnsZoneId : ''
   }
 }
 
@@ -175,6 +176,8 @@ module api 'modules/app.bicep' = {
     logAnalyticsId: monitoring.outputs.logAnalyticsId
     storageName: storage.outputs.storageName
     tableEndpoint: storage.outputs.tableEndpoint
+    evidenceBlobEndpoint: storage.outputs.blobEndpoint
+    evidenceContainerName: storage.outputs.evidenceContainerName
     eventGridTopicName: messaging.outputs.topicName
     eventGridEndpoint: messaging.outputs.topicEndpoint
     serviceBusName: messaging.outputs.namespaceName
@@ -246,6 +249,8 @@ output API_IDENTITY_PRINCIPAL_ID string = api.outputs.identityPrincipalId
 output SERVICE_BUS_NAMESPACE string = messaging.outputs.namespaceName
 output EVENT_GRID_TOPIC_ID string = messaging.outputs.topicId
 output EVENT_GRID_DLQ_CONTAINER_ID string = storage.outputs.eventGridDlqContainerId
+output EVIDENCE_BLOB_ENDPOINT string = storage.outputs.blobEndpoint
+output EVIDENCE_BLOB_CONTAINER string = storage.outputs.evidenceContainerName
 output EVENT_GRID_DLQ_STORAGE_ACCOUNT_NAME string = storage.outputs.eventGridDlqStorageName
 output SERVICE_BUS_QUEUE_ID string = messaging.outputs.queueId
 output EVENT_GRID_SUBSCRIPTION_NAME string = eventSubscription.outputs.subscriptionName

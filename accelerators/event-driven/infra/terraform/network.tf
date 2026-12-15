@@ -2,7 +2,7 @@
 locals {
   address_prefix = "10.40.0.0/16"
   foundry_zones  = ["privatelink.cognitiveservices.azure.com", "privatelink.openai.azure.com", "privatelink.services.ai.azure.com"]
-  all_zones      = concat(local.foundry_zones, ["privatelink.table.core.windows.net"])
+  all_zones      = concat(local.foundry_zones, ["privatelink.table.core.windows.net", "privatelink.blob.core.windows.net"])
 }
 
 resource "azurerm_public_ip" "nat" {
@@ -142,5 +142,24 @@ resource "azurerm_private_endpoint" "table" {
   private_dns_zone_group {
     name                 = "default"
     private_dns_zone_ids = [azurerm_private_dns_zone.zones["privatelink.table.core.windows.net"].id]
+  }
+}
+
+resource "azurerm_private_endpoint" "blob" {
+  count               = local.private ? 1 : 0
+  name                = "pe-${azurerm_storage_account.st.name}-blob"
+  location            = var.location
+  resource_group_name = local.resource_group.name
+  subnet_id           = azurerm_subnet.pe[0].id
+  tags                = local.tags
+  private_service_connection {
+    name                           = "blob"
+    private_connection_resource_id = azurerm_storage_account.st.id
+    subresource_names              = ["blob"]
+    is_manual_connection           = false
+  }
+  private_dns_zone_group {
+    name                 = "default"
+    private_dns_zone_ids = [azurerm_private_dns_zone.zones["privatelink.blob.core.windows.net"].id]
   }
 }

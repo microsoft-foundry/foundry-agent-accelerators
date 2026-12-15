@@ -189,14 +189,31 @@ EVIDENCE = {
 Documents arrive with the record (`evidence` on intake) or later through `POST /{records}/{id}/documents` as
 `{"documents": [...]}`. Each document carries `doc_type`, optional `doc_id` (used for de-duplication), `content_type`,
 `pages`, `analyzer`, `ref`, `sha256` and `fields` (`{name: {value, confidence, page}}`). That endpoint accepts
-documents at any point until the record is closed. Unknown document types, or documents sent to a pack without a
-manifest, get `422`.
+documents at any point until the record is closed. It also accepts a multipart upload with `doc_type`, `file`, and
+optional `doc_id`, `pages` and JSON-encoded `fields`. Uploaded files are limited to PDF, JPEG or PNG and 10 MiB by
+default (`MAX_EVIDENCE_BYTES`); their SHA-256 and private blob reference are stored with the evidence entry. The
+reference is not returned in agent context or public record responses. Unknown document types, or documents sent to a
+pack without a manifest, get `422`.
 
 The API rejects automatic resolution with `MISSING_EVIDENCE:<doc_type>` or `LOW_CONFIDENCE:<doc_type>.<field>`, and
 those reasons are audited like every other rejection. The agent's context gets an `evidence` block listing what
 arrived, what is missing and which fields were read with low confidence, but never the `min_confidence` value. The
 record detail exposes the same block as `evidence_status`, which the console shows as an evidence strip. Both
 views require `read_personal`. Packs without `EVIDENCE` behave exactly as before.
+
+#### `DOCUMENTS` (optional)
+
+`DOCUMENTS` controls what happens when evidence arrives after intake:
+
+```python
+DOCUMENTS = {"on_arrival": "retriage"}  # or "diary"
+```
+
+The default is `diary`: the API still publishes `{EVENT_PREFIX}.DocumentReceived`, but the record waits for its
+scheduled follow-up. `retriage` dispatches a fresh agent run only when the record is waiting on information; a
+supplement to a routed record is held for human review. Document events carry document IDs, never file bytes or
+storage URLs. Duplicate `doc_id`s publish at most one effective re-triage. Documents already attached at intake also
+produce arrival events, marked as part of the initial submission so they do not cause a second triage run.
 
 The claims pack derives its manifest from CM-DOC-600.2. Its `s11_glass_unclear_quote` scenario shows the effect: a
 $440 windshield claim that would normally resolve automatically goes to a person because the quote was read with

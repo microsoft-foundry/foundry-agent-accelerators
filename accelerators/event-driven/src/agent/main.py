@@ -183,7 +183,7 @@ def parse_pointer(text: str) -> dict:
             continue
         if isinstance(obj, dict) and RECORD_ID.fullmatch(str(obj.get(RECORD_ID_FIELD, ""))):
             event = obj.get("event", "submitted")
-            if not isinstance(event, str) or event not in {"submitted", "approval_decided", "follow_up"}:
+            if not isinstance(event, str) or event not in {"submitted", "approval_decided", "follow_up", "document_received"}:
                 raise ValueError("unsupported agent event")
             run_token = obj.get("_dispatch_run_token")
             if run_token is not None and not re.fullmatch(r"slot-\d+\.[0-9a-f]{32}", str(run_token)):
@@ -191,9 +191,16 @@ def parse_pointer(text: str) -> dict:
             attempt = obj.get("attempt", 0)
             if type(attempt) is not int or attempt not in (0, 1):
                 raise ValueError("invalid dispatch attempt")
-            return {RECORD_ID_FIELD: obj[RECORD_ID_FIELD], "event": obj.get("event", "submitted"),
+            document_ids = obj.get("documentIds") or []
+            if event == "document_received" and (
+                    not isinstance(document_ids, list) or not document_ids or len(document_ids) > 100 or
+                    any(not isinstance(doc_id, str) or not re.fullmatch(r"DOC-[A-Z0-9-]{1,40}", doc_id)
+                        for doc_id in document_ids)):
+                raise ValueError("invalid document IDs in document_received event")
+            return {RECORD_ID_FIELD: obj[RECORD_ID_FIELD], "event": event,
                     "approvalId": obj.get("approvalId"), "round": obj.get("round"),
                     **({"attempt": attempt} if attempt else {}),
+                    **({"documentIds": document_ids, "eventId": obj.get("eventId")} if event == "document_received" else {}),
                     **({"_dispatch_run_token": run_token} if run_token else {})}
     raise ValueError(f"no {RECORD_ID_FIELD} pointer in input")
 
@@ -640,7 +647,8 @@ def readiness(api: Api) -> dict:
 def triage(api: Api, ptr: dict, response_id: str) -> dict:
     cid, tr = ptr[RECORD_ID_FIELD], api.tr
     api.call("POST", record_url(cid, "events"), {"kind": "agent_started", "detail": {
-        "response_id": response_id, "event": ptr["event"], "round": ptr.get("round"), "agent_version": AGENT_VERSION,
+        "response_id": response_id, "event": ptr["event"], "round": ptr.get("round"),
+        "document_ids": ptr.get("documentIds"), "agent_version": AGENT_VERSION,
         "session_id": os.getenv("FOUNDRY_AGENT_SESSION_ID"), "conversation_id": api.platform.get("conversation_id"),
         "trace_id": tr.trace_id}})
     _, ctx = api.call("GET", record_url(cid, "context"))
@@ -651,6 +659,14 @@ def triage(api: Api, ptr: dict, response_id: str) -> dict:
         return resume(api, cid, ptr.get("approvalId"), ctx, retry)
     if ptr["event"] == "follow_up":
         return follow_up(api, ptr, ctx, response_id)
+    if ptr["event"] == "document_received":
+        if status != "triaging":
+            api.call("POST", record_url(cid, "events"), {"kind": "agent_skipped", "detail": {"reason": f"status={status}"}})
+            return {RECORD_ID_FIELD: cid, "outcome": "skipped", "status": status}
+        tag = "docs-" + hashlib.sha256("|".join(sorted(ptr["documentIds"])).encode()).hexdigest()[:12]
+        # A document arrival answers the current request; if the claim is still incomplete, advance its diary round.
+        round_ = int((ctx[RECORD_CONTEXT_KEY].get("follow_up") or {}).get("round") or 0)
+        return decide(api, ctx, response_id, tag=tag, event="document_received", round_=round_)
     if status not in ("new", "held", "dispatched", "triaging"):
         api.call("POST", record_url(cid, "events"), {"kind": "agent_skipped", "detail": {"reason": f"status={status}"}})
         return {RECORD_ID_FIELD: cid, "outcome": "skipped", "status": status}
@@ -724,9 +740,9 @@ def decide(api: Api, ctx: dict, response_id: str, tag: str = "v1", event: str = 
         if ok and FOLLOW_UP and route == FOLLOW_UP["route"]:
             missing = ctx["rule_flags"].get("missing") or []
             if round_ == 0:  # first request: the model's drafted message, then put the record on diary
-                diary = put_on_diary(api, cid, 1, missing, brief.get("draft_info_request") or _nudge(missing, 1))
+                diary = put_on_diary(api, cid, 1, missing, brief.get("draft_info_request") or _nudge(missing, 1), tag)
             else:  # re-triaged after a diary date and still incomplete
-                diary = chase(api, cid, round_, missing, brief.get("draft_info_request"))
+                diary = chase(api, cid, round_, missing, brief.get("draft_info_request"), tag)
                 if diary.get("escalated"):
                     route, outcome = diary["escalated"], f"escalated:{diary['escalated']}"
 
@@ -749,7 +765,7 @@ def _nudge(missing: list[str], round_: int) -> str:
     return fn(missing, round_) if fn else "We still need: " + ", ".join(missing)
 
 
-def put_on_diary(api: Api, cid: str, round_: int, missing: list[str], message: str) -> dict:
+def put_on_diary(api: Api, cid: str, round_: int, missing: list[str], message: str, key_suffix: str = "v1") -> dict:
     """Send request `round_` for the missing items and schedule the next diary date with the reminder tool.
 
     The system of record keeps the diary (round, due date, reminder result). A reminder that fires for an
@@ -760,7 +776,7 @@ def put_on_diary(api: Api, cid: str, round_: int, missing: list[str], message: s
     rem = schedule_reminder(api, minutes, {RECORD_ID_FIELD: cid, "event": "follow_up", "round": round_})
     s, body = api.call("POST", record_url(cid, "follow-ups"), {"round": round_, "minutes": minutes, "missing": missing,
                        "message": message, "max_requests": FOLLOW_UP["max_requests"], "reminder": rem},
-                       key=f"{cid}:followup:{round_}")
+                       key=f"{cid}:followup:{round_}:{key_suffix}")
     return {"round": round_, "minutes": minutes, "scheduled": rem.get("scheduled"), "recorded": s in (200, 201),
             "due_at": body.get("due_at"), "error": rem.get("error")}
 
@@ -769,12 +785,13 @@ def _diary_cite() -> str:
     return f" ({FOLLOW_UP['section']})" if FOLLOW_UP and FOLLOW_UP.get("section") else ""
 
 
-def chase(api: Api, cid: str, round_: int, missing: list[str], draft: str | None = None) -> dict:
+def chase(api: Api, cid: str, round_: int, missing: list[str], draft: str | None = None,
+          key_suffix: str = "v1") -> dict:
     """Still incomplete at diary date `round_`: remind again, or stop chasing and escalate to FOLLOW_UP["escalate_route"]."""
     if round_ < FOLLOW_UP["max_requests"]:
         # Rule-detected gaps get the standard wording; anything else only the model knows, so use its draft.
         message = _nudge(missing, round_ + 1) if missing or not draft else draft
-        return put_on_diary(api, cid, round_ + 1, missing, message)
+        return put_on_diary(api, cid, round_ + 1, missing, message, key_suffix)
     r = FOLLOW_UP["escalate_route"]
     rationale = [f"no response after {round_} requests for missing information{_diary_cite()}",
                  "still missing: " + ", ".join(missing)]

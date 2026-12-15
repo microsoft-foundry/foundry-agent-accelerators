@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import json
 import logging
 import math
@@ -37,6 +38,7 @@ from azure.servicebus import ServiceBusClient, ServiceBusSubQueue
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from starlette.datastructures import UploadFile as StarletteUploadFile
 from starlette.concurrency import run_in_threadpool
 import rules
 from auth import Principal, authenticate, require
@@ -44,10 +46,11 @@ from core.idempotency import Idempotency
 from public_metadata import CLOSE_OUTCOMES, DEMO_SCENARIOS, RECORD_CATEGORIES, SECTION_IDS
 from simulator.routing_metrics import is_synthetic, summarize_routing
 from simulator import evidence as evidence_contract
+from simulator.evidence_storage import make_evidence_blob_store
 from store import ConflictError, make_store
 from simulator.models import (DEFAULT_LOB, AgentEventIn, ApprovalDecisionIn, ApprovalReqIn, ClaimIn, CloseIn,
-                              DecisionIn, DocumentsIn, FeedbackIn, FollowUpIn, ModelThrottleIn, PolicyIn, QaIn,
-                              ResolveIn, RouteIn, SpansIn, TicketIn)
+                              DecisionIn, DocumentsIn, EvidenceDocIn, FeedbackIn, FollowUpIn, ModelThrottleIn,
+                              PolicyIn, QaIn, ResolveIn, RouteIn, SpansIn, TicketIn)
 
 API_ACTOR = "lob-api"  # actor name on enforcement events the API itself records
 log = logging.getLogger(API_ACTOR)
@@ -56,6 +59,7 @@ logging.getLogger("azure").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 TABLE_ENDPOINT = os.environ.get("TABLE_ENDPOINT", "")
+EVIDENCE_BLOB_ENDPOINT = os.environ.get("EVIDENCE_BLOB_ENDPOINT", "")
 EG_ENDPOINT = os.environ.get("EG_TOPIC_ENDPOINT", "")
 SB_NAMESPACE = os.environ.get("SB_NAMESPACE", "")  # <ns>.servicebus.windows.net
 SB_QUEUE = os.environ.get("SB_QUEUE", "triage-events")
@@ -89,12 +93,20 @@ QUEUE_SAMPLE_SECONDS = 15
 QUEUE_SAMPLE_TIMEOUT_SECONDS = 5
 MODEL_THROTTLE_FALLBACK_SECONDS = 30
 MODEL_THROTTLE_MAX_RETRY_AFTER_SECONDS = 24 * 60 * 60
+MAX_EVIDENCE_BYTES = int(os.getenv("MAX_EVIDENCE_BYTES", str(10 * 1024 * 1024)))
+DOCUMENTS_ON_ARRIVAL = getattr(rules, "DOCUMENTS", {}).get("on_arrival", "diary")
 
 if MAX_CONCURRENT_DISPATCH < 1 or MAX_INFLIGHT_AGENT_RUNS < 1 or AGENT_RUN_TIMEOUT_SECONDS < 1:
     raise ValueError("dispatch concurrency, in-flight run limits and the run timeout must be positive")
+if MAX_EVIDENCE_BYTES < 1:
+    raise ValueError("MAX_EVIDENCE_BYTES must be positive")
+if DOCUMENTS_ON_ARRIVAL not in {"diary", "retriage"}:
+    raise ValueError("rules.DOCUMENTS.on_arrival must be 'diary' or 'retriage'")
 
 cred = DefaultAzureCredential()
 store: Store | None = None
+evidence_blobs = make_evidence_blob_store(
+    EVIDENCE_BLOB_ENDPOINT, cred, memory=os.getenv("STORE_BACKEND", "table" if TABLE_ENDPOINT else "memory") == "memory")
 eg: EventGridPublisherClient | None = None
 worker_state = {
     "dispatcher": "stopped", "sweeper": "stopped", "last_dispatch_error": None, "dispatched": 0,
@@ -103,7 +115,8 @@ worker_state = {
 
 ACTIVE = {"new", "held", "dispatched", "triaging"}
 # Statuses in which a dispatched run of each kind has not reached a terminal outcome yet.
-RUN_PENDING = {"submitted": {"new", "dispatched", "triaging"}, "approval_decided": {"approval_decided"}}
+RUN_PENDING = {"submitted": {"new", "dispatched", "triaging"}, "approval_decided": {"approval_decided"},
+               "document_received": {"triaging"}}
 RUN_TOKEN_HEADER = "x-dispatch-run-token"
 RUN_FAILURES = ("run_ended", "timed_out")
 
@@ -154,7 +167,7 @@ def evidence_event_detail(entries: list[dict]) -> list[dict]:
 PERSONAL_ROLE = ROLES["read_personal"]
 PERSONAL_DETAIL_FIELDS = frozenset(getattr(rules, "PERSONAL_DETAIL_FIELDS", ("description",)))
 ROUTE_CODES = (*rules.QUEUES, "auto_resolve")
-RUN_EVENTS = ("submitted", "approval_decided", "follow_up")
+RUN_EVENTS = ("submitted", "approval_decided", "follow_up", "document_received")
 PRIORITIES = ("P1", "P2", "P3", "P4")
 QA_STATUSES = ("pending", "confirm", "overturn")
 RESOLUTION_CODES = (*CLOSE_OUTCOMES, RESOLUTION_OUTCOME, "closed")
@@ -483,13 +496,33 @@ def mutate_claim(claim_id: str, fn) -> dict:
     raise HTTPException(409, "concurrent update, retry")
 
 
-def publish(type_: str, claim_id: str, **data) -> str:
-    eid = str(uuid.uuid4())
+def publish(type_: str, claim_id: str, *, event_id: str | None = None, **data) -> str:
+    eid = event_id or str(uuid.uuid4())
     if eg:
         subject = f"{RECORD_PATH.strip('/')}/{claim_id}"
         eg.send([CloudEvent(source=EVENT_SOURCE, type=type_, subject=subject,
                             data={RECORD_ID_FIELD: claim_id, **data}, id=eid)])
     return eid
+
+
+def publish_document_received(claim_id: str, doc_id: str, *, at_submission: bool = False) -> str:
+    """Publish through a small Table-backed outbox so upload retries can resume a failed publish."""
+    outbox_id = hashlib.sha256(f"{claim_id}|{doc_id}".encode()).hexdigest()
+    record = {"event_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{claim_id}|{doc_id}")),
+              "state": "pending", "at_submission": at_submission}
+    if not store.insert("document_outbox", outbox_id, record):
+        record = store.get("document_outbox", outbox_id)
+        if record is None:
+            raise RuntimeError(f"document outbox entry disappeared: {claim_id}/{doc_id}")
+        if record.get("state") == "published":
+            return record["event_id"]
+    event_type = f"{EVENT_PREFIX}.DocumentReceived"
+    event_id = publish(event_type, claim_id, event_id=record["event_id"],
+                       documentIds=[doc_id], atSubmission=bool(record.get("at_submission")))
+    record.update(state="published", published_at=rules.now())
+    store.put("document_outbox", outbox_id, record)
+    event(claim_id, "event_published", API_ACTOR, type=event_type, event_id=event_id, doc_id=doc_id)
+    return event_id
 
 
 def lease_expired(record: dict, lease_seconds: int) -> bool:
@@ -564,6 +597,14 @@ def follow_up_overdue(claim: dict, grace_s: float) -> bool:
 
 def strip(doc: dict) -> dict:
     return {k: v for k, v in doc.items() if k != "_etag"}
+
+
+def public_record(doc: dict) -> dict:
+    record = strip(doc)
+    if "evidence" in record:
+        record["evidence"] = [{k: v for k, v in entry.items() if k != "blob"}
+                              for entry in record["evidence"]]
+    return record
 
 
 # ---------------------------------------------------------------- audit trace (OTEL-shaped spans)
@@ -965,10 +1006,22 @@ def handle_message(body: dict, run_token: str | None = None) -> str:
     attempt = data.get("attempt", 0)
     if type(attempt) is not int or attempt not in (0, 1):
         return "ignored:invalid-attempt"
-    get_claim(claim_id)
+    claim = get_claim(claim_id)
+    document_event = etype.endswith(".DocumentReceived")
+    document_ids = []
+    if document_event:
+        if attempt:
+            return "ignored:invalid-attempt"
+        raw_document_ids = data.get("documentIds")
+        if not isinstance(raw_document_ids, list) or not raw_document_ids or any(
+                not isinstance(doc_id, str) or not re.fullmatch(r"DOC-[A-Z0-9-]{1,40}", doc_id)
+                for doc_id in raw_document_ids):
+            return "ignored:invalid-document-ids"
+        document_ids = sorted(set(raw_document_ids))
     c = cfg()
     if c.get("kill_switch"):
         def hold(x):
+            x.setdefault("status_before_hold", x.get("status"))
             x["status"] = "held"
             held = x.setdefault("held_events", [])
             event_id = body.get("id")
@@ -982,10 +1035,15 @@ def handle_message(body: dict, run_token: str | None = None) -> str:
         mutate_claim(claim_id, hold)
         event(claim_id, "held_by_kill_switch", "dispatcher", event_type=etype)
         return "held"
-    kind = "approval_decided" if etype.endswith("ApprovalDecided") else "submitted"
+    kind = ("document_received" if document_event else
+            "approval_decided" if etype.endswith("ApprovalDecided") else "submitted")
     approval_id = data.get("approvalId", "")
-    # A watchdog retry is a new dispatch of the same operation, not a duplicate of the first one.
-    dedupe_key = f"{claim_id}|{kind}|{approval_id}" + (f"|a{attempt}" if attempt else "")
+    if document_event:
+        docs_hash = hashlib.sha256("|".join(document_ids).encode()).hexdigest()[:20]
+        dedupe_key = f"{claim_id}|document_received|{docs_hash}"
+    else:
+        # A watchdog retry is a new dispatch of the same operation, not a duplicate of the first one.
+        dedupe_key = f"{claim_id}|{kind}|{approval_id}" + (f"|a{attempt}" if attempt else "")
     claim_state, lease_id = claim_dispatch(dedupe_key, body.get("id"), run_token)
     if claim_state != "claimed":
         event(claim_id, "duplicate_event_ignored" if claim_state == "duplicate" else "dispatch_already_in_progress",
@@ -993,6 +1051,29 @@ def handle_message(body: dict, run_token: str | None = None) -> str:
         return claim_state
     if lease_id is None:
         raise RuntimeError("claimed dispatch has no lease id")
+    if document_event:
+        if data.get("atSubmission"):
+            defer_reason = "initial_submission"
+        elif DOCUMENTS_ON_ARRIVAL != "retriage":
+            defer_reason = "diary"
+        elif claim.get("status") != "needs_info":
+            defer_reason = "human_review"
+        else:
+            defer_reason = ""
+
+            def begin_retriage(x):
+                nonlocal defer_reason
+                if x.get("status") == "needs_info":
+                    x["status"] = "triaging"
+                else:
+                    defer_reason = "human_review"
+
+            mutate_claim(claim_id, begin_retriage)
+        if defer_reason:
+            update_dispatch_lease(dedupe_key, lease_id, "dispatched", event_id=body.get("id"),
+                                  outcome=defer_reason)
+            event(claim_id, "document_received_deferred", "dispatcher", doc_ids=document_ids, reason=defer_reason)
+            return defer_reason
     t0 = time.time()
     accepted = False
     try:
@@ -1003,6 +1084,7 @@ def handle_message(body: dict, run_token: str | None = None) -> str:
         payload = {RECORD_ID_FIELD: claim_id, "event": kind,
                    **({"approvalId": data["approvalId"]} if data.get("approvalId") else {}),
                    **({"attempt": attempt} if attempt else {}),
+                   **({"documentIds": document_ids, "eventId": body.get("id")} if document_event else {}),
                    **({"_dispatch_run_token": run_token} if run_token else {})}
         resp = dispatch_to_routine(claim_id, payload)
         accepted = True
@@ -1273,7 +1355,9 @@ def watch_run(claim: dict, limit_s: float) -> bool:
         timings = current.get("timings") or {}
         since = timings.get("submitted_at" if run["kind"] == "submitted" else "approval_decided_at")
         within_sla = bool(since) and (_utcnow() - _parse_utc(since)).total_seconds() < limit_s
-        retry = AGENT_RUN_RETRY and run.get("attempt", 0) == 0 and within_sla and not cfg().get("kill_switch")
+        # The watchdog can only reconstruct Submitted and ApprovalDecided events from a run record.
+        retry = (run["kind"] != "document_received" and AGENT_RUN_RETRY and run.get("attempt", 0) == 0
+                 and within_sla and not cfg().get("kill_switch"))
         action = "run_redispatched" if retry else "run_watchdog_escalated"
         if retry:
             current["run"] = {**run, "attempt": 1, "state": "retry_pending", "token": None,
@@ -1492,7 +1576,7 @@ def list_claims(p: Principal = Depends(require(ROLES["read"])),
 
 @app.get(f"{RECORD_PATH}/{{claim_id}}")
 def claim_detail(claim_id: str, p: Principal = Depends(require(ROLES["read"]))):
-    c = case_view(strip(get_claim(claim_id)), p)
+    c = case_view(public_record(get_claim(claim_id)), p)
     c["events"] = [audit_event_view(e, p) for e in store.query(f"ev|{claim_id}")]
     c["mode"] = mode_for(c)
     if EVIDENCE and p.has(PERSONAL_ROLE):
@@ -1573,6 +1657,8 @@ def submit_claim(body: ClaimIn, p: Principal = Depends(require(ROLES["submit"]))
             event(cid, "evidence_received", p, documents=evidence_event_detail(entries))
         eid = publish(f"{EVENT_PREFIX}.Submitted", cid)
         event(cid, "event_published", API_ACTOR, type=f"{EVENT_PREFIX}.Submitted", event_id=eid)
+        for entry in entries:
+            publish_document_received(cid, entry["doc_id"], at_submission=True)
     return claim
 
 
@@ -1670,9 +1756,21 @@ def create_ticket(claim_id: str, body: TicketIn, request: Request, idempotency_k
         ticket = {"id": tid, "claim_id": claim_id, "route": body.route, "queue": rules.QUEUES[body.route],
                   "priority": body.priority, "brief": body.brief, "brief_check": check, "created_by": p.name,
                   "created_at": rules.now(), "status": "open", "ai_generated": True, "lob": c["lob"]}
-        inserted = store.insert("ticket", tid, ticket)
-        if not inserted:  # unique per (claim, route)
-            return 200, strip(store.get("ticket", tid))
+        if not store.insert("ticket", tid, ticket):  # unique per (claim, route)
+            existing = store.get("ticket", tid)
+            if existing is None:
+                raise RuntimeError(f"ticket disappeared after duplicate insert: {tid}")
+            if existing.get("status") == "open" and not existing.get("feedback") and any(
+                    existing.get(field) != ticket[field] for field in ("priority", "brief", "brief_check")):
+                existing.update(priority=body.priority, brief=body.brief, brief_check=check,
+                                updated_by=p.name, updated_at=rules.now())
+                store.put("ticket", tid, existing)
+                event(claim_id, "ticket_updated", p, ticket_id=tid, queue=ticket["queue"],
+                      priority=body.priority, reason="triage_refresh")
+                if not check["ok"]:
+                    event(claim_id, "brief_flagged_by_api", API_ACTOR, action="ticket", ticket_id=tid,
+                          reasons=check["problems"])
+            return 200, strip(existing)
 
         def upd(x):
             require_current_run(x, "ticket", request.headers.get(RUN_TOKEN_HEADER), p)
@@ -1731,36 +1829,112 @@ def schedule_follow_up(claim_id: str, body: FollowUpIn, request: Request, idempo
 
 
 @app.post(f"{RECORD_PATH}/{{claim_id}}/documents")
-def add_documents(claim_id: str, body: DocumentsIn, p: Principal = Depends(require(ROLES["submit"]))):
-    """Submitter upload (portal). Deliberately publishes no event: the follow-up diary picks it up at the next
-    diary date. A production system could also publish an event here to re-triage immediately.
-
-    Legacy detail fields need a needs_info record. `documents` (pack EVIDENCE manifest) are accepted on any record
-    that is not closed and are deduplicated on doc_id, so a redelivered upload is recorded once."""
+async def add_documents(claim_id: str, request: Request, p: Principal = Depends(require(ROLES["submit"]))):
+    """Accept legacy detail updates, metadata-only evidence, or one uploaded evidence file."""
     c = get_claim(claim_id)
-    fields = {"date": body.loss_date, "description": body.description, "photos": body.photos,
-              "estimate_amount": body.estimate_amount}
+    if c["status"] == "closed":
+        raise HTTPException(409, "claim is closed")
+    upload: tuple[EvidenceDocIn, bytes, str] | None = None
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form(max_files=1, max_fields=16)
+        file = form.get("file")
+        if not isinstance(file, StarletteUploadFile):
+            raise HTTPException(422, "multipart documents require a file field")
+        mime_type = file.content_type or ""
+        if mime_type not in {"application/pdf", "image/jpeg", "image/png"}:
+            await file.close()
+            raise HTTPException(415, "evidence files must be PDF, JPEG or PNG")
+        raw_fields = form.get("fields", "{}")
+        try:
+            extracted_fields = json.loads(raw_fields)
+        except (json.JSONDecodeError, TypeError) as exc:
+            await file.close()
+            raise HTTPException(422, "fields must be a JSON object") from exc
+        if not isinstance(extracted_fields, dict):
+            await file.close()
+            raise HTTPException(422, "fields must be a JSON object")
+        content = await file.read(MAX_EVIDENCE_BYTES + 1)
+        await file.close()
+        if not content:
+            raise HTTPException(422, "evidence file is empty")
+        if len(content) > MAX_EVIDENCE_BYTES:
+            raise HTTPException(413, f"evidence file exceeds {MAX_EVIDENCE_BYTES} bytes")
+        signatures = {
+            "application/pdf": content.startswith(b"%PDF-"),
+            "image/jpeg": content.startswith(b"\xff\xd8\xff"),
+            "image/png": content.startswith(b"\x89PNG\r\n\x1a\n"),
+        }
+        if not signatures[mime_type]:
+            raise HTTPException(415, "file content does not match its declared type")
+        doc_id = form.get("doc_id") or f"DOC-{uuid.uuid4().hex[:6].upper()}"
+        doc = EvidenceDocIn.model_validate({
+            "doc_type": form.get("doc_type"),
+            "doc_id": doc_id,
+            "content_type": mime_type,
+            "pages": form.get("pages") or None,
+            "analyzer": form.get("analyzer") or None,
+            "fields": extracted_fields,
+            "sha256": hashlib.sha256(content).hexdigest(),
+        })
+        documents = [doc]
+        upload = (doc, content, mime_type)
+        fields = {}
+    elif content_type.startswith("application/json"):
+        try:
+            body = DocumentsIn.model_validate(await request.json())
+        except ValueError as exc:
+            raise HTTPException(422, "invalid document request") from exc
+        fields = {"date": body.loss_date, "description": body.description, "photos": body.photos,
+                  "estimate_amount": body.estimate_amount}
+        documents = body.documents
+    else:
+        raise HTTPException(415, "send JSON metadata or a multipart file upload")
     fields = {k: v for k, v in fields.items() if v is not None}
-    if not fields and not body.documents:
+    if not fields and not documents:
         raise HTTPException(400, "nothing to add")
     if fields and c["status"] != "needs_info":
         raise HTTPException(409, f"claim is {c['status']}, not needs_info")
-    if c["status"] == "closed":
-        raise HTTPException(409, "claim is closed")
-    evidence_entries(body.documents, p.name)  # validate before any write
+    evidence_entries(documents, p.name)  # validate before any write
     added: list[dict] = []
     duplicates: list[str] = []
+    blob_path = None
+    blob_created = False
+    if upload:
+        doc, content, mime_type = upload
+        prior = next((entry for entry in c.get("evidence", []) if entry["doc_id"] == doc.doc_id), None)
+        if prior and prior.get("sha256") != doc.sha256:
+            raise HTTPException(409, "doc_id already exists with different file content")
+        if not prior:
+            blob_path = f"{claim_id}/{doc.doc_id}/{uuid.uuid4().hex}"
+            try:
+                blob_created = evidence_blobs.put(blob_path, content, mime_type, doc.sha256)
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from exc
 
-    def upd(x):
-        new, dupes = evidence_entries(body.documents, p.name, x.get("evidence"))
-        added[:], duplicates[:] = new, dupes
-        x["loss"].update(fields)
-        attach_evidence(x, new)
-    mutate_claim(claim_id, upd)
+    try:
+        def upd(x):
+            new, dupes = evidence_entries(documents, p.name, x.get("evidence"))
+            if upload and new:
+                if new[0]["sha256"] != upload[0].sha256:
+                    raise HTTPException(409, "doc_id already exists with different file content")
+                new[0]["blob"] = blob_path
+            added[:], duplicates[:] = new, dupes
+            x["loss"].update(fields)
+            attach_evidence(x, new)
+        mutate_claim(claim_id, upd)
+    except Exception:
+        if blob_created and blob_path:
+            evidence_blobs.delete(blob_path)
+        raise
+    if upload and blob_created and blob_path and not added:
+        evidence_blobs.delete(blob_path)
     if fields:
         event(claim_id, "documents_received", p, fields=sorted(fields))
     if added:
         event(claim_id, "evidence_received", p, documents=evidence_event_detail(added))
+    for doc in documents:
+        publish_document_received(claim_id, doc.doc_id)
     return {"accepted": True, "updated": sorted(fields), "documents": [e["doc_id"] for e in added],
             "duplicates": duplicates}
 
@@ -2002,7 +2176,7 @@ def qa_review(claim_id: str, body: QaIn, p: Principal = Depends(require(ROLES["a
             x["status"] = "human_triage"
     claim = mutate_claim(claim_id, upd)
     event(claim_id, "qa_" + body.verdict, p, note=body.note, review_source=claim["qa"]["review_source"])
-    return case_view(strip(get_claim(claim_id)), p)
+    return case_view(public_record(get_claim(claim_id)), p)
 
 
 @app.post(f"{RECORD_PATH}/{{claim_id}}/close")
@@ -2017,7 +2191,7 @@ def close_claim(claim_id: str, body: CloseIn, p: Principal = Depends(require(ROL
         tk["status"] = "closed"
         store.put("ticket", t, tk)
     event(claim_id, "closed", p, outcome=body.outcome, amount=body.amount, note=body.note)
-    return case_view(strip(get_claim(claim_id)), p)
+    return case_view(public_record(get_claim(claim_id)), p)
 
 
 # ---------------------------------------------------------------- admin / ops
@@ -2061,16 +2235,25 @@ def release_held(p: Principal = Depends(require(ROLES["admin"]))):
                     store.delete("dispatch", f"{c['id']}|approval_decided|{approval_id}{attempt_suffix}")
                     publish(etype, c["id"], approvalId=approval_id,
                             **({"attempt": attempt} if attempt else {}), released=True)
+                elif etype.endswith(".DocumentReceived"):
+                    document_ids = data.get("documentIds") or []
+                    if not document_ids:
+                        raise HTTPException(409, f"held document event for {c['id']} has no documentIds")
+                    digest = hashlib.sha256("|".join(sorted(document_ids)).encode()).hexdigest()[:20]
+                    store.delete("dispatch", f"{c['id']}|document_received|{digest}")
+                    publish(etype, c["id"], documentIds=document_ids,
+                            atSubmission=bool(data.get("atSubmission")), released=True)
                 else:
                     store.delete("dispatch", f"{c['id']}|submitted|{attempt_suffix}")
                     publish(etype, c["id"], **({"attempt": attempt} if attempt else {}), released=True)
             status = "approval_decided" if any(
                 item["type"].endswith("ApprovalDecided") for item in held_events
-            ) else "new"
+            ) else c.get("status_before_hold") or "new"
 
             def release(x):
                 x["status"] = status
                 x.pop("held_events", None)
+                x.pop("status_before_hold", None)
 
             mutate_claim(c["id"], release)
             event(c["id"], "released", p)
@@ -2080,6 +2263,10 @@ def release_held(p: Principal = Depends(require(ROLES["admin"]))):
 
 @app.post("/admin/reset")
 def reset(p: Principal = Depends(require(ROLES["admin"]))):
+    for claim in store.query("claim"):
+        for entry in claim.get("evidence") or []:
+            if entry.get("blob"):
+                evidence_blobs.delete(entry["blob"])
     return {"deleted": store.delete_all(keep_partitions={"config"})}
 
 
