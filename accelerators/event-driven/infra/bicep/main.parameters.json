@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "existingResourceGroup": { "value": "${EXISTING_RESOURCE_GROUP=}" },
+    "principalId": { "value": "${AZURE_PRINCIPAL_ID}" },
+    "principalType": { "value": "${AZURE_PRINCIPAL_TYPE=User}" },
+    "resourceTags": { "value": "${RESOURCE_TAGS=}" },
+    "modelName": { "value": "${AZURE_AI_MODEL_NAME=gpt-4.1-mini}" },
+    "modelVersion": { "value": "${AZURE_AI_MODEL_VERSION=2025-04-14}" },
+    "modelSkuName": { "value": "${AZURE_AI_MODEL_SKU=GlobalStandard}" },
+    "modelCapacity": { "value": "${AZURE_AI_MODEL_CAPACITY=50}" },
+    "groundingMode": { "value": "${GROUNDING_MODE=bundled}" },
+    "searchSku": { "value": "${SEARCH_SKU=basic}" },
+    "searchLocation": { "value": "${SEARCH_LOCATION=}" },
+    "enablePrivateNetworking": { "value": "${ENABLE_PRIVATE_NETWORKING=false}" },
+    "allowedIpAddresses": { "value": "${ALLOWED_IP_ADDRESSES=}" },
+    "egressMode": { "value": "${EGRESS_MODE=Enforced}" },
+    "agentPrincipalId": { "value": "${AGENT_PRINCIPAL_ID=}" },
+    "apiImageName": { "value": "${SERVICE_API_IMAGE_NAME=}" },
+    "alertEmail": { "value": "${ALERT_EMAIL=}" },
+    "agentName": { "value": "${AGENT_NAME=claims-triage}" },
+    "routineName": { "value": "${ROUTINE_NAME=rt-triage}" },
+    "maxInflightAgentRuns": { "value": "${MAX_INFLIGHT_AGENT_RUNS=4}" },
+    "agentRunTimeoutSeconds": { "value": "${AGENT_RUN_TIMEOUT_SECONDS=300}" },
+    "agentRunRetry": { "value": "${AGENT_RUN_RETRY=0}" }
+  }
+}

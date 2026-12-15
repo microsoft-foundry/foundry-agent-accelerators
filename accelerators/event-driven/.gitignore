@@ -1,0 +1,31 @@
+# azd / local env
+.azure/
+.env
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl.bak
+crash.log
+
+# Bicep build output
+infra/bicep/main.json
+
+# Eval / e2e / perf output
+results/
+perf/results/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

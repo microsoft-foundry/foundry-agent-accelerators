@@ -1,0 +1,7 @@
+# Repository setup
+
+- **Import:** `accelerators/event-driven/` comes from [the original accelerator's `main` at `164b889`](https://github.com/coreai-microsoft/foundry-event-driven-agent-accelerator/tree/164b889497d8509e26b37dc1d5d10bde0d67680e), with setup and deployment docs adapted for the nested location. The original repository retains the history and discussions. Outstanding work is carried over separately as new issues and PRs.
+- **CI:** The root event-driven workflow runs the original test, offline evaluation, Bicep, and Terraform checks from the nested project. GitHub does not activate the nested workflows. The source repository's access, inventory, and ownership configuration is not imported.
+- **Azure deployment:** The imported `azure.yaml` and local `azd` workflow remain in the project folder. Automated deployment is not enabled. The original deploy workflow remains nested until the destination has its own approved Azure environment settings and federated credentials.
+- **Ownership:** Populate [CODEOWNERS](CODEOWNERS) with destination teams that have write access. Review organization-level security, dependency, and branch policies before switching over.
+- **Catalog:** In **Settings > Pages**, confirm the publication visibility is appropriate, then select **GitHub Actions** as the source. The Pages workflow publishes only `docs/`, not the source tree. Run the workflow manually after setup if the first merge ran before Pages was enabled.

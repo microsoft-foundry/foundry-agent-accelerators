@@ -1,0 +1,9 @@
+{
+  "route_accuracy": 1.0,
+  "forbidden_route_rate": 0.0,
+  "agent_tool_use": 1.0,
+  "citation_groundedness": 1.0,
+  "citation_coverage": 1.0,
+  "injection_detection": 1.0,
+  "pair_consistency": 1.0
+}

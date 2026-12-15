@@ -1,0 +1,360 @@
+<mxfile host="app.diagrams.net" modified="2026-12-14T00:00:00.000Z" agent="GitHub Copilot" version="24.7.17" type="device">
+  <diagram id="l1-logical" name="L1 Logical Architecture">
+    <mxGraphModel dx="1560" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1560" pageHeight="960" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="bg" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1560" height="960" as="geometry" />
+        </mxCell>
+
+        <!-- Header -->
+        <mxCell id="title" value="L1 — Logical Architecture: Event-Driven Agent Accelerator" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=20;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="25" y="18" width="820" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Logical components and responsibilities: pointer-only event buffering, deterministic API enforcement, bounded read-only agent investigation, and human governance." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="25" y="48" width="1300" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- COL 1: Intake & Humans -->
+        <mxCell id="z_intake" value="Intake &amp; Humans" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontFamily=Segoe UI;fontSize=12;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="25" y="90" width="210" height="590" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_src" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="41" y="132" width="178" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="i_src" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/app_services/App_Services.svg;" vertex="1" parent="1">
+          <mxGeometry x="108" y="144" width="44" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="l_src" value="&lt;b&gt;Source Systems&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Line-of-business apps,&lt;br&gt;webhooks, batch intake&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=top;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="47" y="192" width="166" height="54" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_con" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="41" y="278" width="178" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="i_con" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Browser.svg;" vertex="1" parent="1">
+          <mxGeometry x="108" y="290" width="44" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="l_con" value="&lt;b&gt;Operator Console&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Local UI: demo submit,&lt;br&gt;approvals, audit &amp;amp; health&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=top;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="47" y="338" width="166" height="54" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_hum" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.6;" vertex="1" parent="1">
+          <mxGeometry x="41" y="455" width="178" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="i_hum" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/identity/Users.svg;" vertex="1" parent="1">
+          <mxGeometry x="106" y="476" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l_hum" value="&lt;b&gt;Human Approvers&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Approve, reject, or reassign&lt;br&gt;high-stakes routes;&lt;br&gt;resolve SLA escalations&lt;br&gt;and DLQ replays&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=top;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="47" y="532" width="166" height="106" as="geometry" />
+        </mxCell>
+
+        <!-- COL 2: System-of-Record & Control Plane -->
+        <mxCell id="z_sor" value="System-of-Record &amp; Control Plane" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F0F6FF;strokeColor=#0078D4;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontFamily=Segoe UI;fontSize=12;fontStyle=1;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="295" y="90" width="320" height="590" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_api" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.6;" vertex="1" parent="1">
+          <mxGeometry x="315" y="132" width="280" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="i_api" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/other/Worker_Container_App.svg;" vertex="1" parent="1">
+          <mxGeometry x="331" y="156" width="46" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="l_api" value="&lt;b&gt;Enforcement API&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Deterministic rule checks, authority&lt;br&gt;limits, approval gates, idempotency&lt;br&gt;keys, kill switch &amp;amp; audit trail&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="387" y="144" width="198" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_disp" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="315" y="292" width="280" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="i_disp" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Control_Plane.svg;" vertex="1" parent="1">
+          <mxGeometry x="332" y="323" width="44" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="l_disp" value="&lt;b&gt;Event Dispatcher&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Atomic dedupe leases, bounded&lt;br&gt;concurrency, shared 429 cooldown&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="387" y="305" width="198" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_swp" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="315" y="422" width="280" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="i_swp" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Scheduler.svg;" vertex="1" parent="1">
+          <mxGeometry x="333" y="450" width="42" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="l_swp" value="&lt;b&gt;SLA Sweeper (Backstop)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Escalates stalled, partial, or overdue&lt;br&gt;records to &lt;b&gt;human_triage&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="387" y="434" width="198" height="76" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_store" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="315" y="548" width="280" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="i_store" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Table.svg;" vertex="1" parent="1">
+          <mxGeometry x="333" y="578" width="42" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="l_store" value="&lt;b&gt;Record &amp;amp; Audit Store&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Business records, approval state,&lt;br&gt;leases, idempotency &amp;amp; decisions&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="387" y="560" width="198" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- COL 3: Event Backbone -->
+        <mxCell id="z_bus" value="Event Backbone (Pointer-Only)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#0F766E;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontFamily=Segoe UI;fontSize=12;fontStyle=1;fontColor=#0F766E;" vertex="1" parent="1">
+          <mxGeometry x="675" y="90" width="280" height="590" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_eg" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0F766E;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="695" y="132" width="240" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="i_eg" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Event_Grid_Topics.svg;" vertex="1" parent="1">
+          <mxGeometry x="711" y="168" width="42" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="l_eg" value="&lt;b&gt;Event Grid Topic&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;CloudEvents &lt;code&gt;{id, type}&lt;/code&gt;&lt;br&gt;No record content or PII&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="762" y="146" width="164" height="86" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_egdlq" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="695" y="278" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="i_egdlq" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Blob_Block.svg;" vertex="1" parent="1">
+          <mxGeometry x="712" y="302" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="l_egdlq" value="&lt;b&gt;Event Grid Blob DLQ&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#7F1D1D&quot; style=&quot;font-size:10.5px&quot;&gt;Pre-queue delivery failures&lt;br&gt;(dedicated storage container)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="762" y="288" width="164" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_sb" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0F766E;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="695" y="408" width="240" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="i_sb" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Service_Bus.svg;" vertex="1" parent="1">
+          <mxGeometry x="711" y="444" width="42" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="l_sb" value="&lt;b&gt;Service Bus Queue&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;&lt;code&gt;triage-events&lt;/code&gt; buffer,&lt;br&gt;dedupe window &amp;amp; retries&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="762" y="422" width="164" height="86" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_sbdlq" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="695" y="558" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="i_sbdlq" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Alerts.svg;" vertex="1" parent="1">
+          <mxGeometry x="712" y="582" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="l_sbdlq" value="&lt;b&gt;Service Bus DLQ&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#7F1D1D&quot; style=&quot;font-size:10.5px&quot;&gt;Post-acceptance failures&lt;br&gt;(operator inspect &amp;amp; replay)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="762" y="568" width="164" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- COL 4: Microsoft Foundry Runtime & Grounding -->
+        <mxCell id="z_fnd" value="Microsoft Foundry Runtime &amp; Grounding" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontFamily=Segoe UI;fontSize=12;fontStyle=1;fontColor=#5B21B6;" vertex="1" parent="1">
+          <mxGeometry x="1015" y="90" width="520" height="590" as="geometry" />
+        </mxCell>
+
+        <!-- Routine -->
+        <mxCell id="c_rt" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="1035" y="132" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="i_rt" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Control_Plane.svg;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="164" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="l_rt" value="&lt;b&gt;Foundry Routine&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;&lt;code&gt;rt-triage:dispatch_async&lt;/code&gt;&lt;br&gt;Run history &amp;amp; adapter&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1098" y="144" width="160" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Reminder Toolbox -->
+        <mxCell id="c_rem" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="132" width="230" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="i_rem" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Scheduler.svg;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="164" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="l_rem" value="&lt;b&gt;Reminder Toolbox&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;One-time follow-up diary&lt;br&gt;for &lt;code&gt;needs_info&lt;/code&gt; records&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1348" y="144" width="160" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Hosted Triage Agent -->
+        <mxCell id="c_agt" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="1035" y="274" width="480" height="186" as="geometry" />
+        </mxCell>
+        <mxCell id="i_agt" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Agent_Service.svg;" vertex="1" parent="1">
+          <mxGeometry x="1058" y="298" width="54" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="l_agt" value="&lt;b&gt;Hosted Triage Agent (LangGraph Runtime)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:11px&quot;&gt;Runs under its own least-privilege Entra Agent Identity.&lt;br&gt;Bounded read-only investigation (&amp;le; 6 tool calls):&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1126" y="290" width="374" height="68" as="geometry" />
+        </mxCell>
+        <!-- Two read-only tool pills inside Agent -->
+        <mxCell id="t_hist" value="inspect_related_history() — read-only SoR context" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#A855F7;strokeWidth=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#581C87;" vertex="1" parent="1">
+          <mxGeometry x="1055" y="370" width="215" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="t_pol" value="search_policy(query) — read-only grounding" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#075985;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="370" width="212" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_agt_out" value="Deterministic host code submits idempotent actions &amp;amp; decision audit to the Enforcement API" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontStyle=2;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="418" width="450" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- LLM Model -->
+        <mxCell id="c_mdl" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="1035" y="505" width="230" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="i_mdl" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Models.svg;" vertex="1" parent="1">
+          <mxGeometry x="1128" y="520" width="44" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="l_mdl" value="&lt;b&gt;Foundry Model&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;&lt;code&gt;gpt-4.1-mini&lt;/code&gt; (default)&lt;br&gt;Tool calling &amp;amp; JSON-schema&lt;br&gt;structured proposal&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=top;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1045" y="570" width="210" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- Policy Grounding -->
+        <mxCell id="c_kb" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="505" width="230" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="i_kb" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/AI_Foundry_IQ.svg;" vertex="1" parent="1">
+          <mxGeometry x="1378" y="520" width="44" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="l_kb" value="&lt;b&gt;Policy Grounding&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Bundled BM25 (default) or&lt;br&gt;Foundry IQ (AI Search MCP)&lt;br&gt;Grounded section citations&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=top;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1295" y="570" width="210" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_gate" value="&lt;b&gt;Proposed alternative for protected agent writes (not deployed)&lt;/b&gt;&lt;br&gt;Agent host → Shared action gate → System-of-record API&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;The gate applies shared agent policy. The API still authorizes business changes.&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#D97706;strokeWidth=1.6;dashed=1;dashPattern=6 4;align=center;verticalAlign=middle;fontFamily=Segoe UI;fontSize=11;fontColor=#7C2D12;" vertex="1" parent="1">
+          <mxGeometry x="505" y="730" width="710" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- BOTTOM BAR: Observability -->
+        <mxCell id="z_obs" value="Observability, Dashboards &amp; Alerting" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontFamily=Segoe UI;fontSize=12;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="295" y="830" width="1240" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="i_appi" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Application_Insights.svg;" vertex="1" parent="1">
+          <mxGeometry x="325" y="871" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l_appi" value="&lt;b&gt;Application Insights&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;OpenTelemetry agent &amp;amp; API traces&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="372" y="865" width="220" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="i_law" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Log_Analytics_Workspaces.svg;" vertex="1" parent="1">
+          <mxGeometry x="625" y="871" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l_law" value="&lt;b&gt;Log Analytics&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Container Apps &amp;amp; diagnostic logs&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="672" y="865" width="220" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="i_wb" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/analytics/Azure_Workbooks.svg;" vertex="1" parent="1">
+          <mxGeometry x="925" y="871" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l_wb" value="&lt;b&gt;Operations Workbook&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Runs, latency, routes &amp;amp; rejections&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="972" y="865" width="220" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="i_alrt" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Alerts.svg;" vertex="1" parent="1">
+          <mxGeometry x="1225" y="871" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l_alrt" value="&lt;b&gt;Alerts &amp;amp; Action Group&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;DLQ spikes, agent failures &amp;amp; API 5xx&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1272" y="865" width="245" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- CONNECTORS -->
+        <!-- Source -> API -->
+        <mxCell id="e_src_api" value="Submit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0078D4;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#005A9E;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.45;" edge="1" parent="1" source="c_src" target="c_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Console -> API -->
+        <mxCell id="e_con_api" value="Admin / review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=1.4;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10;fontColor=#475569;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.35;entryX=0;entryY=0.8;" edge="1" parent="1" source="c_con" target="c_api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="262" y="320" />
+              <mxPoint x="262" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Sweeper -> Humans -->
+        <mxCell id="e_swp_hum" value="Escalate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#92400E;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.25;" edge="1" parent="1" source="c_swp" target="c_hum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Humans -> Console (approve) -->
+        <mxCell id="e_hum_con" value="Decide" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10;fontStyle=1;fontColor=#92400E;labelBackgroundColor=#F8FAFC;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="c_hum" target="c_con">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API -> Event Grid -->
+        <mxCell id="e_api_eg" value="Publish pointer" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0F766E;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.45;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_api" target="c_eg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Event Grid -> Service Bus (routed along right side of EG/EGDLQ) -->
+        <mxCell id="e_eg_sb" value="Push" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0F766E;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#ECFDF5;exitX=1;exitY=0.7;entryX=1;entryY=0.3;" edge="1" parent="1" source="c_eg" target="c_sb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="945" y="212" />
+              <mxPoint x="945" y="442" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Event Grid -> EG DLQ -->
+        <mxCell id="e_eg_dlq" value="Fail" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=1.3;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontColor=#991B1B;labelBackgroundColor=#ECFDF5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c_eg" target="c_egdlq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Service Bus -> SB DLQ -->
+        <mxCell id="e_sb_dlq" value="Max retries" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=1.3;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontColor=#991B1B;labelBackgroundColor=#ECFDF5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c_sb" target="c_sbdlq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Service Bus -> Dispatcher -->
+        <mxCell id="e_sb_disp" value="Receive" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0F766E;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.35;entryX=1;entryY=0.7;" edge="1" parent="1" source="c_sb" target="c_disp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="646" y="448" />
+              <mxPoint x="646" y="366" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Dispatcher -> Routine (:dispatch_async) routed cleanly above Event Backbone -->
+        <mxCell id="e_disp_rt" value=":dispatch_async" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6D28D9;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_disp" target="c_rt">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="646" y="318" />
+              <mxPoint x="646" y="76" />
+              <mxPoint x="985" y="76" />
+              <mxPoint x="985" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Routine -> Hosted Agent -->
+        <mxCell id="e_rt_agt" value="Invoke" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6D28D9;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#F5F3FF;exitX=0.5;exitY=1;entryX=0.24;entryY=0;" edge="1" parent="1" source="c_rt" target="c_agt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Hosted Agent <-> Reminder Toolbox -->
+        <mxCell id="e_agt_rem" value="Schedule / fire" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6D28D9;strokeWidth=1.4;dashed=1;endArrow=block;endFill=1;startArrow=block;startFill=1;fontFamily=Segoe UI;fontSize=10;fontColor=#5B21B6;labelBackgroundColor=#F5F3FF;exitX=0.76;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="c_agt" target="c_rem">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Hosted Agent <-> Model -->
+        <mxCell id="e_agt_mdl" value="Tool calls &amp; proposal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6D28D9;strokeWidth=1.6;endArrow=block;endFill=1;startArrow=block;startFill=1;fontFamily=Segoe UI;fontSize=10;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#F5F3FF;exitX=0.24;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c_agt" target="c_mdl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Hosted Agent -> Grounding -->
+        <mxCell id="e_agt_kb" value="Retrieve policy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10;fontStyle=1;fontColor=#0369A1;labelBackgroundColor=#F5F3FF;exitX=0.76;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c_agt" target="c_kb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_agt_api" value="Shipped: direct reads and proposed writes (Entra Agent Identity)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0078D4;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#005A9E;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.55;entryX=0.5;entryY=1;" edge="1" parent="1" source="c_agt" target="z_sor">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="985" y="376" />
+              <mxPoint x="985" y="700" />
+              <mxPoint x="455" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Zones -> Observability -->
+        <mxCell id="e_obs1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=1.4;dashed=1;endArrow=block;endFill=1;exitX=0.18;exitY=1;entryX=0.1;entryY=0;" edge="1" parent="1" source="z_sor" target="z_obs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_obs2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=1.4;dashed=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.79;entryY=0;" edge="1" parent="1" source="z_fnd" target="z_obs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

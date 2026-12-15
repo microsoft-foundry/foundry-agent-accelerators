@@ -1,0 +1,33 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI","actorBkg":"#E6F0FF","actorBorder":"#2F6FEB","noteBkgColor":"#FFF9DB","noteBorderColor":"#C9A400"}}}%%
+sequenceDiagram
+  autonumber
+  participant AG as Agent run 1
+  participant SoR as System of record API
+  participant C as Demo operator
+  participant TB as Foundry toolbox (reminder tool)
+  participant RT as Reminder routine (one-time)
+  participant AG2 as Agent run 2 (latest version)
+
+  Note over AG,AG2: Events handle what happens. Reminders handle what doesn't: if no new information arrives, no event will wake the agent.
+  AG->>SoR: route to needs_info, record simulated request (not sent)
+  AG->>TB: schedule_reminder {minutes, input: record id + round n}
+  TB->>RT: create reminder-<agent>-<timestamp>
+  AG->>SoR: POST follow-ups {round n, due_at, routine name}
+  Note over AG: run ends, no state held
+  opt Customer replies before the due time
+    C->>SoR: simulate upload in demo console (no event needed)
+  end
+  RT->>AG2: fires after N minutes {record id, round n}
+  AG2->>SoR: GET record + diary
+  AG2->>RT: DELETE fired routine (if it is the current round)
+  alt Stale round, or record has moved on
+    AG2->>SoR: log follow_up_skipped (no-op)
+  else Items arrived
+    AG2->>SoR: re-triage from current facts → route + ticket
+  else Still missing and round < max
+    AG2->>SoR: record simulated request n+1 (not sent)
+    AG2->>TB: schedule reminder for round n+1 (loop)
+  else Still missing and round = max
+    AG2->>SoR: escalate to a human queue + ticket
+  end
+  Note over AG,RT: Sample sends no customer messages. If a reminder is never set or never fires, the SLA sweeper hands the overdue record to a human.

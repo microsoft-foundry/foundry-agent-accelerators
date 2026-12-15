@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__ — demo console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box} body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+  header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:var(--hdr);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;font-weight:600} header .sub{color:var(--mute);font-size:12px}
+  .grow{flex:1} .pill{padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+  .pill.ok{border-color:var(--ok-line);color:var(--ok-fg)} .pill.bad{border-color:var(--bad-line);color:var(--bad-fg)} .pill.warn{border-color:var(--warn-line);color:var(--warn-fg)}
+  button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit}
+  button:hover{border-color:var(--acc)} button.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)} button.danger{border-color:var(--bad-line);color:var(--bad-fg)}
+  button.ok{border-color:var(--ok-line);color:var(--ok-fg)} button:disabled{opacity:.5;cursor:default}
+  .layout{display:grid;grid-template-columns:270px 1fr 360px;gap:12px;padding:12px;height:calc(100vh - 52px)}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;padding:12px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:4px 0 10px}
+  .scenario-hint{margin:0 0 10px;color:var(--txt2);font-size:12px}
+  .scn{display:block;width:100%;text-align:left;margin-bottom:6px;padding:8px 10px} .scn b{display:block;font-weight:600;font-size:13px} .scn span{color:var(--mute);font-size:11.5px}
+  .board{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;min-height:100%}
+  .lane{background:var(--panel2);border-radius:8px;padding:8px;min-height:200px} .lane h3{margin:0 0 8px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+  @media (max-width:1400px){ .board{grid-template-columns:repeat(3,minmax(140px,1fr))} }
+  @media (max-width:1100px){
+    header{flex-wrap:wrap;position:static} .grow{display:none}
+    .layout{grid-template-columns:1fr;height:auto} .col{max-height:none}
+    .board{grid-template-columns:repeat(2,minmax(140px,1fr))}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:7px;padding:8px;margin-bottom:8px;cursor:pointer}
+  .card.new{animation:pop .35s ease}
+  .card:hover{border-color:var(--acc)} .card .id{font-weight:600;font-size:12.5px} .card .m{color:var(--mute);font-size:11.5px}
+  .card.auto{border-left-color:var(--ok)} .card.hil{border-left-color:var(--warn)} .card.risk{border-left-color:var(--bad)} .card.alt{border-left-color:var(--vio)}
+  @keyframes pop{from{transform:scale(.96);opacity:.2}to{transform:none;opacity:1}}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--tag);margin:2px 3px 0 0}
+  .tag.r{background:var(--tag-r-bg);color:var(--tag-r-fg)} .tag.g{background:var(--tag-g-bg);color:var(--tag-g-fg)} .tag.y{background:var(--tag-y-bg);color:var(--tag-y-fg)} .tag.v{background:var(--tag-v-bg);color:var(--tag-v-fg)}
+  .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap} .tabs button.on{border-color:var(--acc);background:var(--sel)}
+  .hil{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+  .hil .t{font-weight:600} .hil p{margin:6px 0;color:var(--txt2);font-size:12.5px} .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  .feedback-field{display:grid;gap:3px;color:var(--mute);font-size:12px}
+  select,input,textarea{background:var(--input);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px} .kv div:nth-child(odd){color:var(--mute)}
+  .metric{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px} .metric b{font-variant-numeric:tabular-nums}
+  #drawer{position:fixed;top:0;right:0;width:min(760px,96vw);height:100vh;background:var(--raised);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .25s;z-index:20;overflow:auto;padding:18px 22px;box-shadow:-20px 0 50px var(--shadow)}
+  #drawer.open{transform:none} #drawer h2{margin-top:18px} .tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+  .tl .e{position:relative;margin-bottom:8px;font-size:12.5px} .tl .e:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+  .tl .e.agent:before{background:var(--vio)} .tl .e.human:before{background:var(--warn)} .tl .e.rej:before{background:var(--bad)} .tl .e .ts{color:var(--mute);font-size:11px;margin-right:6px}
+  .brief{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px} .brief ul{margin:4px 0 8px 18px;padding:0}
+  pre{white-space:pre-wrap;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:11.5px;max-height:240px;overflow:auto}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sel);border:1px solid var(--acc);padding:8px 14px;border-radius:8px;z-index:30;opacity:0;transition:opacity .2s}
+  .toast.on{opacity:1} .switch{display:flex;align-items:center;gap:6px;font-size:12.5px}
+  .empty{color:var(--mute);font-size:12px;text-align:center;padding:14px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>__TITLE__</h1><div class="sub">Event Grid → Service Bus → Routine → Foundry Hosted Agent (__SCENARIO__) → LOB API (enforcer)</div></div>
+  <div class="grow"></div>
+  <a href="/audit" class="pill" style="color:var(--link);text-decoration:none">🔎 Audit</a>
+  <a href="/architecture" class="pill" style="color:var(--link);text-decoration:none">🏛 Architecture</a>
+  <a href="/health" class="pill" style="color:var(--link);text-decoration:none">📊 Outcomes &amp; health</a>
+  <span id="workers" class="pill">workers …</span>
+  <span id="ks" class="pill">kill switch …</span>
+  <button id="ksBtn" class="danger" title="Stops all agent work: new events are held (not dispatched) and the API rejects agent writes. Release held items after turning it off.">Toggle kill switch</button>
+  <button id="release" title="Send held items back through the agent (turn the kill switch off first).">Release held <span id="nHeld"></span></button>
+    <span id="modes"></span>
+</header>
+<div class="layout">
+  <div class="col">
+    <h2>1 · Send sample events</h2>
+    <p class="scenario-hint">Choose a scenario to submit simulated __records__ and watch how the agent handles them.</p>
+    <div id="scenarios"></div>
+    <div class="row"><button class="pri" id="burst">⚡ Burst: 8 mixed __records__</button></div>
+    <div class="row"><button id="dlqBtn" title="Show events that never reached the agent: the dispatcher retried them and gave up, so Service Bus parked them in its dead-letter queue. Read-only; nothing is retried or removed.">Show failed deliveries</button><button class="danger" id="reset">Reset data</button></div>
+    <h2 style="margin-top:18px">Live metrics</h2>
+    <div id="metrics"><div class="empty">loading…</div></div>
+  </div>
+  <div class="col"><h2>2 · Watch them flow (click a card)</h2><div class="board" id="board"></div></div>
+  <div class="col">
+    <h2>3 · Human-in-the-loop</h2>
+    <div class="tabs"><button data-t="appr" class="on">Approvals <span id="nAppr"></span></button><button data-t="qa">QA samples <span id="nQa"></span></button><button data-t="tix" title="Rate the agent's handoff briefs on human-queue tickets; ratings feed the eval dataset">Rate handoff briefs <span id="nTix"></span></button><button data-t="runs">Routine runs</button></div>
+    <div id="hil"></div>
+  </div>
+</div>
+<div id="drawer"></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), sid=s=>/^[A-Za-z0-9_-]{1,64}$/.test(String(s??""))?String(s):"";
+const HIDDEN='<span class="tag">hidden · needs the personal-details permission</span>';
+const PACK=window.PACK||{},NOUN=PACK.record_noun||"record",NOUNS=PACK.record_noun_plural||NOUN+"s",cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+let state={claims:[],approvals:[],tickets:[],cfg:{},tab:"appr",open:null,runs:[]};
+const LANES=[["Arriving",["new","held","dispatched"]],["Agent triaging",["triaging"]],["Awaiting human",["awaiting_approval","approval_decided"]],["Routed to queue",["routed","needs_info"]],["Auto-resolved",["auto_resolved"]],["Human triage / closed",["human_triage","closed"]]];
+// Core routes only; the pack's queue labels arrive with /api/admin/config.
+const ROUTES={needs_info:"Needs Info",supervisor_review:"Supervisor Review"},AUTO="auto_resolve";
+async function j(method,url,body){const r=await fetch(url,{method,headers:{"content-type":"application/json","x-console-request":"1"},body:body?JSON.stringify(body):undefined});const t=await r.text();let d;try{d=JSON.parse(t)}catch{d=t}if(!r.ok)throw new Error(r.status+" "+(d.detail?JSON.stringify(d.detail):t).slice(0,300));return d}
+function setHtml(sel,h){const el=$(sel);if(el._h===h)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;el._h=h;el.innerHTML=h}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2600)}
+function ago(ts){if(!ts)return"";const s=(Date.now()-new Date(ts))/1000;return s<60?Math.round(s)+"s":s<3600?Math.round(s/60)+"m":Math.round(s/3600)+"h"}
+function secs(a,b){return a&&b?((new Date(b)-new Date(a))/1000).toFixed(1)+"s":"—"}
+function firstActionAt(t,tickets,approvals){
+  return [t.ticket_at,t.resolved_at,t.approval_requested_at,...tickets.map(tk=>tk.created_at),
+    ...approvals.map(a=>a.requested_at)].filter(Boolean).sort()[0];
+}
+function money(n){return n==null?"—":"$"+Number(n).toLocaleString()}
+
+async function loadScenarios(){const s=await j("GET","/demo/scenarios");$("#scenarios").innerHTML=Object.entries(s).map(([k,v])=>`<button class="scn" data-k="${esc(k)}"><b>${v.icon?`<span aria-hidden="true">${esc(v.icon)}</span> `:""}${esc(v.title)}</b><span>expect: ${esc(v.expect)}</span></button>`).join("");
+  document.querySelectorAll(".scn").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await j("POST","/demo/scenario/"+b.dataset.k);toast("Submitted "+r.records.join(", "));refresh()}catch(e){toast(e.message)}b.disabled=false})}
+
+function cardClass(c){const r=c.triage?.route;if(c.status==="auto_resolved")return"auto";if(["awaiting_approval","approval_decided","human_triage"].includes(c.status))return"hil";if((PACK.highlight_routes||[]).includes(r))return"risk";if((PACK.highlight_lobs||[]).includes(c.lob))return"alt";return""}
+function outcomeTag(c){const p=c.resolution?.payout;return`<span class="tag g">${esc(c.resolution?.outcome||"auto-resolved")}${p?" "+money(p):""}</span>`}
+function humanTag(c){const r=c.resolution||{};return r.closed_by?`<span class="tag y">👤 ${esc(r.outcome)} by ${esc(PACK.closer_label||"owner")}</span>`:""}
+function label(map,k){return(PACK[map]||{})[k]||k.replace(/_/g," ")}
+function category(k){const i=(PACK.category_icons||{})[k];return(i?i+" ":"")+label("mode_labels",k)}
+// Ages tick every poll; keep them out of the diffed HTML so the board is only rebuilt on real changes,
+// and only animate cards that weren't on the board before.
+const seen=new Set();
+function tickAges(){document.querySelectorAll("#board .age").forEach(e=>e.textContent=ago(e.dataset.ts))}
+function renderBoard(){const before=$("#board")._h;setHtml("#board",LANES.map(([name,sts])=>{const cs=state.claims.filter(c=>sts.includes(c.status));return`<div class="lane"><h3>${name}<span>${cs.length}</span></h3>${cs.map(c=>{const d=(c.decisions||[]).slice(-1)[0]||{};const inj=d.assessment?.injection_suspected;return`<div class="card ${cardClass(c)}" data-id="${sid(c.id)}"><div class="id">${sid(c.id)} <span class="m">· ${esc(category(c.lob))} · <span class="age" data-ts="${esc(c.timings.submitted_at||"")}"></span></span></div><div class="m">${esc(c.loss.peril)} · ${money(c.loss.estimate_amount)}</div><div>${c.status==="held"?'<span class="tag y">held</span>':""}${c.status==="needs_info"&&c.follow_up?`<span class="tag y">diary ${esc(c.follow_up.round)}</span>`:""}${c.triage?.route?`<span class="tag">${esc(ROUTES[c.triage.route]||c.triage.route)}</span>`:""}${c.status==="auto_resolved"?outcomeTag(c):""}${c.status==="closed"?humanTag(c):""}${inj?'<span class="tag r">injection</span>':""}${c.qa?.status==="pending"?'<span class="tag v">QA</span>':""}${c.sla_breach?'<span class="tag r">SLA</span>':""}${d.confidence!=null?`<span class="tag">conf ${esc(d.confidence)}</span>`:""}</div></div>`}).join("")||'<div class="empty">—</div>'}</div>`}).join(""));
+  if($("#board")._h!==before){const first=!seen.size;document.querySelectorAll("#board .card").forEach(e=>{e.onclick=()=>openClaim(e.dataset.id);if(!seen.has(e.dataset.id)){seen.add(e.dataset.id);if(!first)e.classList.add("new")}})}
+  tickAges()}
+
+function briefHtml(b){if(!b)return'<div class="empty">no brief yet</div>';return`<div class="brief"><p><b>${esc(b.summary)}</b></p><div class="kv"><div>${esc(label("brief_labels","coverage_snapshot"))}</div><div>${esc(b.coverage_snapshot)}</div></div>
+  ${b.completeness_checklist?.length?`<h4>Completeness</h4><ul>${b.completeness_checklist.map(i=>`<li>${i.present?"✅":"❌"} ${esc(i.item)}</li>`).join("")}</ul>`:""}
+  ${b.risk_signals?.length?`<h4>Risk signals</h4><ul>${b.risk_signals.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+  ${b.next_steps?.length?`<h4>Suggested next steps</h4><ul>${b.next_steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+  ${b.draft_info_request?`<h4>${esc(label("brief_labels","draft_info_request"))}</h4><pre>${esc(b.draft_info_request)}</pre>`:""}${b.human_decision?`<p class="tag y">human: ${esc(b.human_decision)} ${esc(b.human_note||"")}</p>`:""}</div>`}
+function detailsHtml(l){return Object.entries(l||{}).filter(([k,v])=>k!=="description"&&(v==null||typeof v!=="object"||Array.isArray(v))).map(([k,v])=>`<div>${esc(label("detail_labels",k))}</div><div>${k==="estimate_amount"?money(v):typeof v==="boolean"?(v?"yes":"no"):Array.isArray(v)?esc(v.join(", ")||"—"):esc(v??"missing")}</div>`).join("")}
+function assessmentHtml(a){return Object.entries(a||{}).filter(([k,v])=>k!=="injection_suspected"&&!(Array.isArray(v)&&!v.length)).map(([k,v])=>`${esc(k.replace(/_/g," "))} ${esc(Array.isArray(v)?v.join(", "):v)}`).join(" · ")}
+function checkHtml(k){return k?.problems?.length?`<p><span class="tag r">⚠ API brief check</span> ${k.problems.map(esc).join(" · ")}</p>`:""}
+
+async function openClaim(id){const keep=state.open===id?{o:$("#close-outcome")?.value,n:$("#close-note")?.value}:{};state.open=id;const c=await j("GET","/api/claims/"+id);const tk=c.triage?.ticket_id?state.tickets.find(t=>t.id===c.triage.ticket_id):null;const d=(c.decisions||[]).filter(x=>x.event==="submitted").slice(-1)[0];const ap=state.approvals.filter(a=>a.claim_id===id);
+  const t=c.timings,first=firstActionAt(t,state.tickets.filter(tk=>tk.claim_id===id),ap);$("#drawer").innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="margin:0;font-size:18px">${sid(c.id)} <span class="pill">${esc(c.status)}</span> <span class="pill">${esc(c.mode)}</span></h1><div class="row"><a href="/audit?record=${sid(c.id)}"><button>🔎 Audit trail</button></a><button onclick="closeDrawer()">✕</button></div></div>
+  <h2>${esc(cap(NOUN))}</h2><div class="kv"><div>${esc(PACK.submitter_label||"Submitter")}</div><div>${c.personal_details_hidden?HIDDEN:`${esc(c.claimant?.name)} (${esc(c.claimant?.city)} ${esc(c.claimant?.zip)})`}</div><div>${esc(PACK.reference_label||"Reference")}</div><div>${esc(c.policy_id)}</div><div>${esc(PACK.category_label||"Category")}</div><div>${esc(category(c.lob))}</div>${detailsHtml(c.loss)}<div>Scenario</div><div>${esc(c.scenario)}</div><div>Description</div><div>${c.personal_details_hidden?HIDDEN:`<i>${esc(c.loss.description)}</i>`}</div></div>
+  <h2>Latency</h2><div class="kv"><div>submitted → dispatched</div><div>${secs(t.submitted_at,t.dispatched_at)}</div><div>submitted → agent started</div><div>${secs(t.submitted_at,t.agent_started_at)}</div><div>submitted → first action</div><div>${secs(t.submitted_at,first)}</div><div>tokens</div><div>${esc(c.tokens??"—")}</div></div>
+  ${d?`<h2>Agent decision</h2><div class="kv"><div>Proposed</div><div>${esc(d.proposed_route)} (conf ${esc(d.confidence)}, ${esc(d.priority)})</div><div>Final</div><div>${esc(d.route)} → <b>${esc(d.outcome)}</b></div><div>Assessment</div><div>${assessmentHtml(d.assessment)}${d.assessment?.injection_suspected?' · <span class="tag r">injection suspected</span>':""}</div><div>Rationale</div><div><ul style="margin:0 0 0 16px;padding:0">${(d.rationale||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div>API actions</div><div><pre>${esc(JSON.stringify(d.actions,null,1))}</pre></div><div>Agent / model</div><div>${esc(d.agent_version)} · ${esc(d.model)} · ${esc(d.llm_ms)}ms LLM</div></div>`:""}
+  ${c.resolution?.closed_by?`<h2>Human decision</h2><div class="kv"><div>Decision</div><div><b>${esc(c.resolution.outcome)}</b></div><div>By</div><div>${esc(PACK.closer_label||"Owner")} (${esc(c.resolution.closed_by)})</div><div>Note</div><div>${esc(c.resolution.note||"—")}</div><div>When</div><div>${new Date(c.resolution.closed_at).toLocaleString()}</div></div>`:c.resolution?`<h2>Resolution</h2><pre>${esc(JSON.stringify(c.resolution,null,1))}</pre>`:""}
+  <h2>Triage brief ${tk?`<span class="tag">${esc(tk.id)} → ${esc(tk.queue)}</span>`:""}</h2>${briefHtml(tk?.brief||ap[0]?.brief)}${checkHtml(tk?.brief_check||ap[0]?.brief_check)}
+  ${["routed","needs_info","auto_resolved","human_triage"].includes(c.status)?`<h2>${esc(PACK.closer_label||"Owner")} decision</h2><div class="row"><select id="close-outcome">${(PACK.close_outcomes||["closed"]).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")}</select><input id="close-note" placeholder="Reason (recorded in the audit trail)" style="flex:1;min-width:220px"><button class="ok" onclick="closeClaim('${sid(c.id)}')">Record decision &amp; close ${esc(NOUN)}</button></div><p class="m" style="color:var(--mute);font-size:12px">Demo: this simulates capturing the human reviewer’s final decision after they complete the work in their system. In production, that outcome would sync back here.</p>`:""}
+  ${c.follow_up?`<h2>Follow-up diary <span class="tag">${c.follow_up.scheduled?"reminder scheduled":"no reminder"}</span></h2><div class="kv"><div>Request</div><div>${esc(c.follow_up.round)} of ${esc(c.follow_up.max_requests||3)}</div><div>Next diary date</div><div>${new Date(c.follow_up.due_at).toLocaleTimeString()} (${c.follow_up.minutes} min)</div><div>Still missing</div><div>${(c.follow_up.missing||[]).map(esc).join(", ")||"—"}</div></div>`:""}
+  ${c.status==="needs_info"&&PACK.sample_documents?`<div class="row"><button onclick="uploadDocs('${sid(c.id)}')">${esc(PACK.submitter_label||"Submitter")} uploads missing documents</button><span class="m" style="color:var(--mute)">the agent picks it up at the next diary date</span></div>`:""}
+  <h2>Timeline (audit)</h2><div class="tl">${(c.events||[]).map(e=>{const cls=e.kind.startsWith("rejected")?"rej":(e.actor_kind==="agent"||(e.actor||"").includes("agent"))?"agent":e.actor_kind==="user"?"human":"";return`<div class="e ${cls}"><span class="ts">${new Date(e.ts).toLocaleTimeString()}</span><b>${esc(e.kind)}</b> <span class="m" style="color:var(--mute)">by ${esc(e.actor)}</span>${Object.keys(e.detail||{}).length?`<div style="color:var(--mute);font-size:11.5px">${esc(JSON.stringify(e.detail)).slice(0,260)}</div>`:""}</div>`}).join("")}</div>`;
+  if(keep.o&&$("#close-outcome"))$("#close-outcome").value=keep.o;if(keep.n&&$("#close-note"))$("#close-note").value=keep.n;
+  $("#drawer").classList.add("open")}
+function closeDrawer(){state.open=null;$("#drawer").classList.remove("open")}
+async function closeClaim(id){const outcome=$("#close-outcome").value,note=$("#close-note").value.trim()||null;try{await j("POST",`/api/claims/${sid(id)}/close`,{outcome,note});toast(`${PACK.closer_label||"Owner"}: ${outcome} · ${sid(id)}`)}catch(e){toast(e.message)}refresh();openClaim(id)}
+async function uploadDocs(id){try{await j("POST",`/api/claims/${sid(id)}/documents`,(({loss_date_days_ago:n,...s})=>({...s,loss_date:new Date(Date.now()-(n||0)*864e5).toISOString().slice(0,10)}))(PACK.sample_documents||{}));toast("documents added to "+id)}catch(e){toast(e.message)}refresh();openClaim(id)}
+
+function renderHil(){const pend=state.approvals.filter(a=>a.status==="pending");const qa=state.claims.filter(c=>c.qa?.status==="pending");const tix=state.tickets.filter(t=>!t.feedback);
+  $("#nAppr").textContent=pend.length?`(${pend.length})`:"";$("#nQa").textContent=qa.length?`(${qa.length})`:"";$("#nTix").textContent=tix.length?`(${tix.length})`:"";
+  const opts=Object.entries(ROUTES).filter(([k])=>k!==AUTO).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join("");let h="";
+  if(state.tab==="appr"){h=pend.map(a=>`<div class="hil"><div class="t">${sid(a.id)} · ${sid(a.claim_id)} <span class="tag y">${esc(a.kind)}</span></div><p>Agent proposes <b>${esc(ROUTES[a.proposed_route])}</b></p><p>${esc(a.brief?.summary||"")}</p>${checkHtml(a.brief_check)}<p style="color:var(--mute)">${(a.rationale||[]).map(esc).join(" · ")}</p><div class="row"><button class="ok" onclick="decide('${sid(a.id)}','approve')">Approve</button><button class="danger" onclick="decide('${sid(a.id)}','reject')">Reject → supervisor</button><select id="re-${sid(a.id)}">${opts}</select><button onclick="decide('${sid(a.id)}','reassign')">Reassign</button><button onclick="openClaim('${sid(a.claim_id)}')">Open</button></div></div>`).join("")||`<div class="empty">No approvals waiting. ${esc(PACK.approval_hint||"")}</div>`;
+    const done=state.approvals.filter(a=>a.status!=="pending").slice(0,6);if(done.length)h+=`<h2>Recently decided</h2>`+done.map(a=>`<div class="m" style="font-size:12px;margin-bottom:4px">${sid(a.id)} · ${sid(a.claim_id)} · ${esc(a.decision)} → ${esc(ROUTES[a.decided_route]||a.decided_route)} by ${esc(a.decided_by)}</div>`).join("")}
+  if(state.tab==="qa"){h=qa.map(c=>`<div class="hil"><div class="t">${sid(c.id)} ${outcomeTag(c)}</div><p>${esc(c.loss.peril)} · ${money(c.loss.estimate_amount)}</p><div class="row"><button class="ok" onclick="qaDo('${sid(c.id)}','confirm')">Confirm</button><button class="danger" onclick="qaDo('${sid(c.id)}','overturn')">Overturn → human</button><button onclick="openClaim('${sid(c.id)}')">Open</button></div></div>`).join("")||'<div class="empty">No QA samples. The API randomly samples auto-resolutions (rate set by admin; the agent can\'t see it).</div>'}
+  if(state.tab==="tix"){h=tix.map(t=>`<div class="hil"><div class="t">${sid(t.id)} → ${esc(t.queue)} <span class="tag">${esc(t.priority)}</span></div><p>${esc(t.brief?.summary||"")}</p><div class="row"><label class="feedback-field" for="fb-${sid(t.id)}">Brief quality<select id="fb-${sid(t.id)}"><option value="useful">useful</option><option value="partly">partly</option><option value="wrong">wrong</option></select></label><label class="feedback-field" for="fq-${sid(t.id)}">Suggested queue (optional)<select id="fq-${sid(t.id)}"><option value="">No change suggested</option>${opts}</select></label></div><p style="color:var(--mute);font-size:12px">Feedback only; this does not move the ticket to another queue.</p><div class="row"><button onclick="feedback('${sid(t.id)}')">Save feedback</button><button onclick="openClaim('${sid(t.claim_id)}')">View ${esc(NOUN)}</button></div></div>`).join("")||'<div class="empty">No unrated handoff briefs.</div>'}
+  if(state.tab==="runs"){h=`<div class="row" style="margin-bottom:8px"><button onclick="loadRuns()">Refresh routine runs</button></div>`+(state.runs.length?state.runs.map(r=>`<div class="metric"><span>${esc((r.created_at||r.started_at||"").toString().slice(11,19))} · ${esc(r.attempt_source||"")}</span><b>${esc(r.status)}${r.phase?" / "+esc(r.phase):""}</b></div>`).join(""):'<div class="empty">click refresh</div>')}
+  setHtml("#hil",h)}
+async function decide(id,decision){const route=decision==="reassign"?$("#re-"+id).value:null;try{await j("POST",`/api/approvals/${sid(id)}/decision`,{decision,route,note:"decided in demo console"});toast(`${decision} → resume event published`)}catch(e){toast(e.message)}refresh()}
+async function qaDo(id,verdict){await j("POST",`/api/claims/${sid(id)}/qa`,{verdict});toast("QA "+verdict);refresh()}
+async function feedback(id){const fq=$("#fq-"+id).value||null;try{await j("POST",`/api/tickets/${sid(id)}/feedback`,{rating:$("#fb-"+id).value,final_route:fq});toast("Feedback saved; ticket queue unchanged");refresh()}catch(e){toast(e.message)}}
+async function loadRuns(){try{state.runs=await j("GET","/demo/routine-runs")}catch(e){toast(e.message)}renderHil()}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");state.tab=b.dataset.t;if(b.dataset.t==="runs")loadRuns();renderHil()});
+
+function renderMetrics(m){const l=m.event_to_first_action_s||{},p=m.event_to_agent_pickup_s||{};setHtml("#metrics",[[cap(NOUNS),m.records],["Pickup p50 / p95",`${p.p50??"—"}s / ${p.p95??"—"}s`],["First action p50 / p95",`${l.p50??"—"}s / ${l.p95??"—"}s`],["Avg tokens / "+NOUN,m.tokens_per_record?.avg??"—"],["Approvals pend/ok/rej",`${m.approvals.pending}/${m.approvals.approved}/${m.approvals.rejected}`],["Briefs rated (wrong)",`${m.briefs_rated} (${m.brief_wrong})`]].map(([k,v])=>`<div class="metric"><span>${k}</span><b>${v}</b></div>`).join("")+`<div style="margin-top:6px">${Object.entries(m.by_route||{}).map(([k,v])=>`<span class="tag">${esc(ROUTES[k]||k)}: ${v}</span>`).join("")}</div>`);
+  const w=m.workers||{};$("#workers").className="pill "+(w.dispatcher==="running"?"ok":"bad");$("#workers").textContent="dispatcher "+w.dispatcher+(w.last_dispatch_error?" ⚠":"");$("#workers").title=w.last_dispatch_error||""}
+async function refresh(){try{const [c,a,t,cfg,m]=await Promise.all([j("GET","/api/claims"),j("GET","/api/approvals"),j("GET","/api/tickets"),j("GET","/api/admin/config"),j("GET","/api/metrics")]);
+  Object.assign(state,{claims:c,approvals:a,tickets:t,cfg});Object.assign(ROUTES,{[AUTO]:"Auto-resolve"},cfg.queues||{});renderModes(cfg);renderBoard();renderHil();renderMetrics(m);
+  $("#ks").className="pill "+(cfg.kill_switch?"bad":"ok");$("#ks").textContent="kill switch "+(cfg.kill_switch?"ON — events held":"off");
+  const held=c.filter(x=>x.status==="held").length;$("#nHeld").textContent=held?`(${held})`:"";$("#release").disabled=!held||cfg.kill_switch;
+  if(state.open&&$("#drawer").classList.contains("open")&&!($("#drawer").contains(document.activeElement)&&["INPUT","SELECT"].includes(document.activeElement.tagName)))openClaim(state.open)}catch(e){$("#workers").textContent="API error";$("#workers").title=e.message}}
+$("#ksBtn").onclick=async()=>{await j("PUT","/api/admin/config",{kill_switch:!state.cfg.kill_switch});refresh()};
+function renderModes(cfg){const box=$("#modes"),keys=Object.keys(cfg.modes||{});if(box.dataset.k!==keys.join()){box.dataset.k=keys.join();
+  box.innerHTML=keys.map(k=>`<span class="switch" title="agent-driven: the agent may close eligible low-risk items itself (the API still checks every rule). handoff: the agent triages and writes a brief, but every item goes to a human queue.">${esc(category(k))} <select data-mode="${esc(k)}"><option value="agent_driven">agent-driven</option><option value="handoff">handoff</option></select></span>`).join("");
+  box.querySelectorAll("select").forEach(s=>s.onchange=async e=>{const k=s.dataset.mode;await j("PUT","/api/admin/config",{modes:{...state.cfg.modes,[k]:e.target.value}});toast(label("mode_labels",k)+" → "+e.target.value)})}
+  box.querySelectorAll("select").forEach(s=>{if(document.activeElement!==s)s.value=cfg.modes[s.dataset.mode]})}
+$("#burst").onclick=async()=>{$("#burst").disabled=true;try{const r=await j("POST","/demo/burst?n=8");toast(`burst: ${r.records.length} ${NOUNS}`)}catch(e){toast(e.message)}$("#burst").disabled=false;refresh()};
+$("#release").onclick=async()=>{try{const r=await j("POST","/api/admin/release-held");toast("released "+r.released.length)}catch(e){toast(e.message)}refresh()};
+$("#dlqBtn").onclick=async()=>{try{const r=await j("GET","/api/admin/dlq");alert(r.length?JSON.stringify(r,null,1):"No failed deliveries: every event reached the agent ✔")}catch(e){toast(e.message)}};
+$("#reset").onclick=async()=>{if(confirm(`Delete all ${NOUNS}, tickets, approvals and audit events?`)){const r=await j("POST","/api/admin/reset");toast("deleted "+r.deleted);closeDrawer();refresh()}};
+loadScenarios();refresh();setInterval(refresh,2500);
+</script>
+</body>
+</html>

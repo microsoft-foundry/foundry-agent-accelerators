@@ -1,0 +1,40 @@
+{
+  "name": "rfp-response",
+  "title": "Request for proposal (RFP) intake and response drafting",
+  "industry": "Cross-industry B2B sales / proposal management",
+  "agent_name": "rfp-response",
+  "record_noun": "RFP",
+  "record_prefix": "RFP",
+  "wire": {
+    "record_prefix": "RFP",
+    "record_path": "/rfps",
+    "record_id_field": "rfpId",
+    "record_context_key": "rfp",
+    "reference_path": "/accounts",
+    "reference_id_field": "account_id",
+    "reference_context_key": "account",
+    "submitter_field": "issuer",
+    "details_field": "rfp",
+    "event_prefix": "Contoso.Sales.Rfps",
+    "event_source": "/contoso/sales/rfps",
+    "roles": {
+      "read": "Rfps.Read",
+      "submit": "Rfps.Submit",
+      "route": "Rfps.Route",
+      "ticket_write": "Rfps.Tickets.Write",
+      "request_approval": "Rfps.RequestApproval",
+      "auto_resolve": "Rfps.AutoResolve",
+      "approve": "Rfps.Approve",
+      "admin": "Rfps.Admin",
+      "read_personal": "Rfps.ReadPersonal"
+    }
+  },
+  "reference_entity": "CRM customer account (relationship, NDA, restricted-party screening, credit status)",
+  "routes": ["auto_resolve", "proposal_desk", "solution_architect", "executive_bid_review", "legal_review", "needs_info", "no_bid_review"],
+  "approval_routes": ["executive_bid_review", "legal_review", "no_bid_review"],
+  "public_categories": ["security_questionnaire", "product_rfp", "technical_rfp", "public_tender"],
+  "public_close_outcomes": ["submitted", "no-bid", "withdrawn"],
+  "risk_signals": ["UNLIMITED_LIABILITY", "IP_ASSIGNMENT", "UNCAPPED_SLA_CREDITS", "UNSUPPORTED_DATA_RESIDENCY"],
+  "optional_features": [],
+  "status": "reference pack: offline evals and API contract tests pass; live evaluation not run"
+}

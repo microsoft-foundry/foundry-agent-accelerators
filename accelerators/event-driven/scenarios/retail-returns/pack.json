@@ -1,0 +1,40 @@
+{
+  "name": "retail-returns",
+  "title": "Retail returns and refund exceptions",
+  "industry": "Retail / e-commerce customer operations",
+  "agent_name": "retail-returns",
+  "record_noun": "return request",
+  "record_prefix": "RET",
+  "wire": {
+    "record_prefix": "RET",
+    "record_path": "/returns",
+    "record_id_field": "returnId",
+    "record_context_key": "return_request",
+    "reference_path": "/customers",
+    "reference_id_field": "customer_id",
+    "reference_context_key": "customer",
+    "submitter_field": "shopper",
+    "details_field": "return_request",
+    "event_prefix": "Contoso.Retail.Returns",
+    "event_source": "/contoso/retail/returns",
+    "roles": {
+      "read": "Returns.Read",
+      "submit": "Returns.Submit",
+      "route": "Returns.Route",
+      "ticket_write": "Returns.Tickets.Write",
+      "request_approval": "Returns.RequestApproval",
+      "auto_resolve": "Returns.AutoRefund",
+      "approve": "Returns.Approve",
+      "admin": "Returns.Admin",
+      "read_personal": "Returns.ReadPersonal"
+    }
+  },
+  "reference_entity": "Customer account (status, account-takeover flag from the identity provider, returns in the last 90 days from the returns system, loyalty tier)",
+  "routes": ["auto_resolve", "customer_care", "returns_inspection", "carrier_claim", "store_manager_approval", "loss_prevention_review", "needs_info"],
+  "approval_routes": ["store_manager_approval", "loss_prevention_review"],
+  "public_categories": ["changed_mind", "defective", "wrong_item", "damaged_in_transit", "not_received"],
+  "public_close_outcomes": ["refunded", "store credit", "declined", "replacement sent"],
+  "risk_signals": ["REFUND_METHOD_MISMATCH", "ACCOUNT_TAKEOVER_SUSPECTED", "SERIAL_RETURNER", "DELIVERY_CONFIRMED", "REFUND_EXCEEDS_PAID", "ALREADY_REFUNDED"],
+  "optional_features": ["follow_up_diary", "brief_check"],
+  "status": "offline evals and API contract tests pass; LangGraph live evaluation not run"
+}

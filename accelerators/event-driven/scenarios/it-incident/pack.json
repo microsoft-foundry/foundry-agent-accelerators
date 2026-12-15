@@ -1,0 +1,40 @@
+{
+  "name": "it-incident",
+  "title": "IT incident triage",
+  "industry": "Cross-industry IT operations / ITSM",
+  "agent_name": "incident-triage",
+  "record_noun": "incident",
+  "record_prefix": "INC",
+  "wire": {
+    "record_prefix": "INC",
+    "record_path": "/incidents",
+    "record_id_field": "incidentId",
+    "record_context_key": "incident",
+    "reference_path": "/services",
+    "reference_id_field": "service_id",
+    "reference_context_key": "service",
+    "submitter_field": "reporter",
+    "details_field": "incident",
+    "event_prefix": "Contoso.IT.Incidents",
+    "event_source": "/contoso/it/incidents",
+    "roles": {
+      "read": "Incidents.Read",
+      "submit": "Incidents.Submit",
+      "route": "Incidents.Route",
+      "ticket_write": "Incidents.Tickets.Write",
+      "request_approval": "Incidents.RequestApproval",
+      "auto_resolve": "Incidents.AutoResolve",
+      "approve": "Incidents.Approve",
+      "admin": "Incidents.Admin",
+      "read_personal": "Incidents.ReadPersonal"
+    }
+  },
+  "reference_entity": "service-catalog entry (tier, owner team, support term)",
+  "routes": ["auto_resolve", "service_desk", "platform_oncall", "major_incident", "security_incident", "needs_info", "change_review"],
+  "approval_routes": ["major_incident", "change_review"],
+  "public_categories": ["password_reset", "mfa_reregistration", "browser_cache", "outage", "degraded", "error"],
+  "public_close_outcomes": ["resolved", "duplicate", "won't fix"],
+  "risk_signals": ["CREDENTIAL_EXPOSURE", "MALWARE_ALERT", "SUSPICIOUS_SIGN_IN"],
+  "optional_features": [],
+  "status": "complete pack: offline evals and API contract tests pass; see README for live status"
+}

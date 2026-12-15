@@ -1,0 +1,109 @@
+name: deploy
+
+# Provision + deploy with azd, then gate on the live smoke evals.
+# One-time setup: `azd pipeline config --auth-type federated` (creates the federated credential and the
+# AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_SUBSCRIPTION_ID / AZURE_ENV_NAME / AZURE_LOCATION repo variables).
+# Optional repo variables: EXISTING_RESOURCE_GROUP, RESOURCE_TAGS, GROUNDING_MODE, ENABLE_PRIVATE_NETWORKING, ALERT_EMAIL.
+# Private networking: the runner must be able to reach the Foundry data plane and the internal API
+# (self-hosted runner in the VNet, or add its egress IP to ALLOWED_IP_ADDRESSES and skip the live gate).
+# Terraform flavor: configure a remote backend first (docs/deployment.md#bicep-or-terraform).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/**", "infra/**", "azure.yaml", "scripts/**", "evals/**"]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-${{ vars.AZURE_ENV_NAME }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.AZURE_CLIENT_ID != '' && vars.AZURE_TENANT_ID != '' &&
+      vars.AZURE_SUBSCRIPTION_ID != '' && vars.AZURE_ENV_NAME != '' && vars.AZURE_LOCATION != '')
+    runs-on: ubuntu-latest
+    environment: ${{ vars.AZURE_ENV_NAME }}
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      AZURE_PRINCIPAL_TYPE: ServicePrincipal
+      AZD_ALPHA_ENABLE_AGENTS_MEMORY_SNAPSHOT: "true"
+    steps:
+      - name: Check deployment configuration
+        run: |
+          missing=0
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID AZURE_ENV_NAME AZURE_LOCATION; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Set the $name repository variable before deploying."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt -r src/agent/requirements.txt
+
+      - name: Install azd
+        uses: Azure/setup-azd@413f112a14d9b57e38ed09d704c451124cd4ff08 # v2
+      - name: Azure login (OIDC) for az CLI
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: azd login (OIDC)
+        run: |
+          azd auth login --client-id "$AZURE_CLIENT_ID" --federated-credential-provider github --tenant-id "$AZURE_TENANT_ID"
+          azd extension install azure.ai.agents --version 1.3.0
+          azd extension install azure.ai.routines --version 1.0.0
+
+      - name: Select environment
+        run: |
+          azd env select "$AZURE_ENV_NAME" 2>/dev/null || azd env new "$AZURE_ENV_NAME" --location "$AZURE_LOCATION" --subscription "$AZURE_SUBSCRIPTION_ID" --no-prompt
+          azd env set AZURE_PRINCIPAL_TYPE ServicePrincipal
+          azd env set AZURE_PRINCIPAL_ID "$(az ad sp show --id "$AZURE_CLIENT_ID" --query id -o tsv)"
+          for v in EXISTING_RESOURCE_GROUP RESOURCE_TAGS GROUNDING_MODE ENABLE_PRIVATE_NETWORKING ALERT_EMAIL; do
+            val="${!v}"; if [ -n "$val" ]; then azd env set "$v" "$val"; fi
+          done
+        env:
+          EXISTING_RESOURCE_GROUP: ${{ vars.EXISTING_RESOURCE_GROUP }}
+          RESOURCE_TAGS: ${{ vars.RESOURCE_TAGS }}
+          GROUNDING_MODE: ${{ vars.GROUNDING_MODE }}
+          ENABLE_PRIVATE_NETWORKING: ${{ vars.ENABLE_PRIVATE_NETWORKING }}
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+
+      - name: Offline gate
+        run: python -m pytest -q tests && python evals/run_evals.py
+
+      - name: Provision
+        run: azd provision --no-prompt
+
+      - name: Deploy
+        run: azd deploy --all --no-prompt
+
+      - name: Live smoke eval gate
+        if: ${{ vars.ENABLE_PRIVATE_NETWORKING != 'true' }}
+        run: |
+          python evals/run_evals.py --live --tier smoke
+          if [ -f evals/baseline-live.json ]; then python evals/trend.py --mode live --check; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: eval-results
+          path: results/
+          if-no-files-found: ignore

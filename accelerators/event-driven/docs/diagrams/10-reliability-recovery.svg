@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="850" viewBox="0 0 1440 850" role="img" aria-labelledby="title description">
+  <title id="title">From event to governed outcome</title>
+  <desc id="description">As-built reliability and recovery architecture for the Foundry event-driven agent accelerator. The normal path runs through Event Grid, Service Bus, dispatch, a Foundry Routine and hosted agent, the API, and stored business state. Separate recovery paths cover delivery and processing dead letters, shared throttle cooldown, and human escalation from persisted state.</desc>
+  <defs>
+    <marker id="forward" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 8 4 0 8Z" fill="#3661a5"/>
+    </marker>
+    <marker id="recover" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 8 4 0 8Z" fill="#9a611c"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #162842; }
+      .title { font-size: 41px; font-weight: 700; }
+      .subtitle { font-size: 19px; fill: #415574; }
+      .section { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; fill: #31568e; }
+      .label { font-size: 13px; font-weight: 700; letter-spacing: .8px; fill: #31568e; }
+      .section-amber { fill: #825013; }
+      .label-green { fill: #246548; }
+      .name { font-size: 21px; font-weight: 700; }
+      .body { font-size: 15px; fill: #344a66; }
+      .small { font-size: 13px; fill: #415574; }
+      .strong { font-weight: 700; }
+      .step { fill: #fff; stroke: #b7c9e6; stroke-width: 1.5; }
+      .enforced { fill: #f0faf4; stroke: #91c6aa; stroke-width: 1.5; }
+      .exception { fill: #fff8eb; stroke: #dab37a; stroke-width: 1.5; }
+      .human { fill: #fff; stroke: #dab37a; stroke-width: 1.5; }
+      .line { fill: none; stroke: #3661a5; stroke-width: 2; marker-end: url(#forward); }
+      .offramp { fill: none; stroke: #9a611c; stroke-width: 1.8; stroke-dasharray: 4 3; marker-end: url(#recover); }
+      .recovery { fill: none; stroke: #9a611c; stroke-width: 1.8; marker-end: url(#recover); }
+    </style>
+  </defs>
+  <rect width="1440" height="850" fill="#f4f7fc"/>
+  <rect width="1440" height="6" fill="#225fbe"/>
+  <text class="title" x="48" y="66">From event to governed outcome</text>
+  <text class="subtitle" x="50" y="98">Foundry event-driven agent accelerator | As-built reliability and recovery</text>
+
+  <text class="section" x="48" y="139">NORMAL PATH</text>
+  <text class="small" x="185" y="139">Agent proposes &#183; host submits through the API &#183; API enforces</text>
+
+  <g aria-label="Normal processing path">
+    <rect class="step" x="48" y="156" width="209" height="160" rx="12"/>
+    <text class="label" x="64" y="184">01 / DELIVER</text>
+    <text class="name" x="64" y="215">Event Grid</text>
+    <text class="body" x="64" y="243"><tspan x="64">Record API publishes</tspan><tspan x="64" dy="20">a pointer-only event</tspan><tspan x="64" dy="24">Delivery retry policy</tspan></text>
+
+    <rect class="step" x="275" y="156" width="209" height="160" rx="12"/>
+    <text class="label" x="291" y="184">02 / BUFFER</text>
+    <text class="name" x="291" y="215">Service Bus</text>
+    <text class="body" x="291" y="243"><tspan x="291">Durable queue</tspan><tspan x="291" dy="20">Peek-lock delivery</tspan><tspan x="291" dy="24">Abandon + redeliver</tspan></text>
+
+    <rect class="step" x="502" y="156" width="209" height="160" rx="12"/>
+    <text class="label" x="518" y="184">03 / ADMIT</text>
+    <text class="name" x="518" y="215">Dispatcher</text>
+    <text class="body" x="518" y="243"><tspan x="518">Atomic lease / dedupe</tspan><tspan x="518" dy="20">Shared in-flight run cap</tspan><tspan x="518" dy="24">Kill switch holds work</tspan></text>
+
+    <rect x="729" y="122" width="209" height="25" rx="12" fill="#e9e2fc"/>
+    <text class="small" x="833" y="139" text-anchor="middle">Via Foundry Routine dispatch</text>
+    <rect x="729" y="156" width="209" height="160" rx="12" fill="#eee8ff" stroke="#7550c7" stroke-width="2.5"/>
+    <text class="label" x="745" y="184">04 / FOUNDRY RUNTIME</text>
+    <text class="name" x="745" y="215">Hosted agent</text>
+    <text class="body" x="745" y="243"><tspan x="745">Read tools &#8594; proposal</tspan><tspan x="745" dy="20">Host submits API actions</tspan><tspan x="745" dy="24">Bounded model retries</tspan></text>
+
+    <rect class="enforced" x="956" y="156" width="209" height="160" rx="12"/>
+    <text class="label label-green" x="972" y="184">05 / ENFORCE</text>
+    <text class="name" x="972" y="215">Enforcement API</text>
+    <text class="body" x="972" y="243"><tspan x="972">Entra roles / policy</tspan><tspan x="972" dy="20">State and approval gates</tspan><tspan x="972" dy="24">Per-operation idempotency</tspan></text>
+
+    <rect class="enforced" x="1183" y="156" width="209" height="160" rx="12"/>
+    <text class="label label-green" x="1199" y="184">06 / RECORD</text>
+    <text class="name" x="1199" y="215">Business outcome</text>
+    <text class="body" x="1199" y="243"><tspan x="1199">Persisted case state</tspan><tspan x="1199" dy="20">Decisions, tickets, audit</tspan><tspan class="strong" x="1199" dy="24">Accepted &#8800; complete</tspan></text>
+
+    <path class="line" d="M258 222H272"/>
+    <path class="line" d="M485 222H499"/>
+    <path class="line" d="M712 222H726"/>
+    <path class="line" d="M939 222H953"/>
+    <path class="line" d="M1166 222H1180"/>
+  </g>
+
+  <rect x="36" y="355" width="1368" height="331" rx="16" fill="#fdf9f2"/>
+  <text class="section section-amber" x="48" y="377">FAILURE &amp; RECOVERY</text>
+  <g aria-label="Failure and recovery controls">
+    <path class="offramp" d="M236 317V388"/>
+    <path class="offramp" d="M379 317V388"/>
+    <path class="offramp" d="M833 317V388"/>
+    <path class="offramp" d="M606 389V319"/>
+    <path class="offramp" d="M1287 317V388"/>
+
+    <rect class="exception" x="48" y="390" width="209" height="129" rx="12"/>
+    <text class="label section-amber" x="64" y="418">BEFORE QUEUE ACCEPTS</text>
+    <text class="name" x="64" y="446">Event Grid DLQ</text>
+    <text class="body" x="64" y="473"><tspan x="64">Undeliverable events</tspan><tspan x="64" dy="20">land in Blob storage.</tspan></text>
+
+    <rect class="exception" x="275" y="390" width="209" height="129" rx="12"/>
+    <text class="label section-amber" x="291" y="418">AFTER QUEUE ACCEPTS</text>
+    <text class="name" x="291" y="446">Service Bus DLQ</text>
+    <text class="body" x="291" y="473"><tspan x="291">Repeated delivery failure</tspan><tspan x="291" dy="20">or message expiry.</tspan></text>
+
+    <rect class="exception" x="502" y="390" width="436" height="129" rx="12"/>
+    <text class="label section-amber" x="518" y="418">MODEL BACKPRESSURE</text>
+    <text class="name" x="518" y="446">Shared cooldown after model 429s</text>
+    <text class="body" x="518" y="473"><tspan x="518">After model retries are exhausted, the dispatcher</tspan><tspan x="518" dy="20">pauses new receives; queued work waits.</tspan></text>
+
+    <rect class="exception" x="956" y="390" width="436" height="129" rx="12"/>
+    <text class="label section-amber" x="972" y="418">BUSINESS STATE, NOT RUN STATUS</text>
+    <text class="name" x="972" y="446">SLA sweeper</text>
+    <text class="body" x="972" y="473"><tspan x="972">Checks stalled work, incomplete routed outcomes</tspan><tspan x="972" dy="20">and overdue follow-ups. Does not resume the run.</tspan></text>
+
+    <path class="recovery" d="M152 520V554"/>
+    <path class="recovery" d="M379 520V554"/>
+    <path class="recovery" d="M1287 520V554"/>
+
+    <rect class="human" x="48" y="556" width="436" height="110" rx="12"/>
+    <text class="name" x="64" y="587">Operator investigates</text>
+    <text class="body" x="64" y="615"><tspan x="64">Replay the Event Grid blob or republish the case pointer.</tspan><tspan x="64" dy="20">Recovery is explicit, not automatic.</tspan></text>
+
+    <rect class="human" x="956" y="556" width="436" height="110" rx="12"/>
+    <text class="name" x="972" y="587">Human triage takes over</text>
+    <text class="body" x="972" y="615"><tspan x="972">The API preserves existing artifacts and records</tspan><tspan x="972" dy="20">escalation evidence in the case audit.</tspan></text>
+  </g>
+
+  <text class="small" x="48" y="716"><tspan class="strong">Today:</tspan> dispatcher, enforcement and sweeper share one API process. Dispatch dedupe and API idempotency do not guarantee exactly-once execution.</text>
+  <rect x="48" y="743" width="1344" height="76" rx="12" fill="#e7edf7"/>
+  <text class="section" x="65" y="771">BEFORE PRODUCTION</text>
+  <text class="body" x="65" y="797">Reliable publish/outbox &#183; independent workers &#183; real case system and human workflow &#183; supported dispatch contract &#183; workload-specific recovery validation</text>
+</svg>

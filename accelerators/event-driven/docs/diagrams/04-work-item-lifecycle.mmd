@@ -1,0 +1,20 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI"}}}%%
+stateDiagram-v2
+  [*] --> New: ItemCreated
+  New --> Triaging: dispatched
+  New --> HumanTriage: SLA sweeper (agent missed)
+  Triaging --> Routed: route + ticket
+  Triaging --> NeedsInfo: incomplete
+  Triaging --> AwaitingApproval: checkpoint (Model 2)
+  Triaging --> AutoResolved: API accepted (≤ cap)
+  Triaging --> HumanTriage: agent error / DLQ / kill switch
+  AwaitingApproval --> Routed: approved / reassigned
+  AwaitingApproval --> HumanTriage: rejected or timed out
+  NeedsInfo --> New: info received
+  AutoResolved --> QASample: random 10%
+  QASample --> Closed: confirmed
+  QASample --> HumanTriage: overturned
+  Routed --> Closed: human resolves
+  HumanTriage --> Closed
+  AutoResolved --> Closed
+  Closed --> [*]

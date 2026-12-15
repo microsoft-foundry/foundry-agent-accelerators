@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__ · Outcomes &amp; health</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+  header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--hdr);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:600} .sub{color:var(--mute);font-size:12px} .grow{flex:1}
+  a{color:var(--link)} button,.time-filter label span{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font:inherit;cursor:pointer}
+  .pill{padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap;color:var(--link);text-decoration:none}
+  main{padding:14px 18px;max-width:1700px;margin:0 auto}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px} @media(max-width:1300px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;position:relative;overflow:hidden}
+  .kpi .l{color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em} .kpi .v{font-size:26px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums} .kpi .d{color:var(--mute);font-size:12px}
+  .kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--acc))}
+  .kpi.hero{background:linear-gradient(135deg,var(--hero1),var(--panel) 70%);border-color:var(--hero-line)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:1200px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 10px;display:flex;gap:10px;align-items:center}
+  h2 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+  svg.chart{width:100%;height:200px;display:block} svg.chart text{fill:var(--mute);font-size:10.5px}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px;flex-wrap:wrap} .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums} th{color:var(--mute);font-weight:500;text-align:left;border-bottom:1px solid var(--line);padding:6px 8px;font-size:11.5px}
+  td{border-bottom:1px solid var(--line2);padding:6px 8px;white-space:nowrap} td.n,th.n{text-align:right} tr:hover td{background:var(--hover)}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:var(--tag)} .tag.bad{background:var(--tag-r-bg);color:var(--tag-r-fg)} .tag.ok{background:var(--tag-g-bg);color:var(--tag-g-fg)} .tag.y{background:var(--tag-y-bg);color:var(--tag-y-fg)}
+  .bar{height:8px;border-radius:4px;background:var(--acc);display:inline-block;vertical-align:middle}
+  .note{color:var(--mute);font-size:12px;line-height:1.6} .mono{font-family:Cascadia Mono,Consolas,monospace;font-size:11.5px}
+  .empty{color:var(--mute);padding:24px;text-align:center}
+  .dashboard-controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 18px 0;max-width:1700px;margin:0 auto}
+  .page-tabs{display:flex;gap:8px;max-width:100%}
+  .page-tabs button.on,.time-filter input:checked + span{border-color:var(--acc);background:var(--sel)}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .time-filter{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .data-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .time-filter span.sub{margin-right:4px}
+  .time-filter label{position:relative}
+  .time-filter label span{display:block;padding:4px 7px;font-size:12px}
+  .time-filter input{position:absolute;width:1px;height:1px;opacity:0;margin:0}
+  .time-filter input:focus-visible + span{outline:2px solid var(--acc);outline-offset:1px}
+  .outcome-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 10px}
+  .outcome-kpis .kpi{padding:12px 14px} .outcome-kpis .kpi .v{font-size:36px;line-height:1.1;margin:4px 0}
+  .outcome-kpis .kpi .l,.review-tiles .kpi .l{font-size:12.5px;font-weight:700;color:var(--txt)}
+  .review-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+  .review-tiles .kpi{padding:12px 14px} .review-tiles .kpi .v{font-size:36px;line-height:1.1;margin:4px 0;color:var(--c)}
+  .trust{display:grid;grid-template-columns:minmax(260px,2fr) minmax(0,3fr);gap:10px}
+  .trust>div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .trust .table-wrap{overflow-x:auto}
+  .trust tfoot :is(th,td){background:color-mix(in srgb,var(--sel) 45%,transparent);border-top:2px solid var(--acc);border-bottom:0;color:var(--txt);font-size:inherit;font-weight:700}
+  .trust h3{margin:0 0 6px;font-size:13px;font-weight:600}
+  .signal{margin-top:8px;font-size:12.5px;line-height:1.45}
+  .mini{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line2);margin-top:6px}
+  .demo-form{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0}
+  .demo-form input[type=number]{width:90px;font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+  details summary{cursor:pointer}
+  .note>details>summary{font-size:14px;color:var(--txt)}
+  .policy{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:9px;padding:10px 12px}
+  .policy h3{display:flex;gap:8px;align-items:center}
+  .ops-diagnostics details+details{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .ops-diagnostics summary .sub{margin-left:8px}
+  .eval-grid{display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:12px}
+  .eval-card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:12px}
+  .eval-card h3{margin:0 0 6px;font-size:14px}
+  .section-note{color:var(--mute);font-size:12px;line-height:1.55}
+  .stacked{display:flex;height:14px;border-radius:5px;overflow:hidden;background:var(--panel);margin:6px 0}
+  .stacked span{min-width:0}
+  [hidden]{display:none!important}
+  @media(max-width:1100px){.outcome-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.trust{grid-template-columns:1fr}}
+  @media(max-width:850px){.eval-grid{grid-template-columns:1fr}.page-tabs{overflow:auto}.page-tabs button{white-space:nowrap}.outcome-kpis{grid-template-columns:1fr}}
+  .tip{position:fixed;pointer-events:none;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Outcomes &amp; health · __SCENARIO__</h1>
+  <span class="sub" id="src">Routing outcomes · system-of-record API</span>
+  <span class="grow"></span>
+  <a class="pill" href="/">🏠 Console</a><a class="pill" href="/audit">🔎 Audit</a><a class="pill" href="/architecture">🏛 Architecture</a>
+</header>
+<div class="dashboard-controls">
+  <nav class="page-tabs" aria-label="Dashboard sections">
+    <button class="on" data-page="outcomes">Business outcomes</button>
+    <button data-page="quality">Quality &amp; evals</button>
+    <button data-page="operations">Operations</button>
+  </nav>
+  <div class="data-controls">
+  <div class="time-filter" id="time-range" role="radiogroup" aria-labelledby="range-label">
+    <span class="sub" id="range-label">Time range</span>
+    <label id="all-range" title="All records since simulator reset"><input type="radio" name="dashboard-range" value="all" aria-label="All retained" checked><span>All</span></label>
+    <label><input type="radio" name="dashboard-range" value="24" aria-label="Last 24 hours"><span>24 h</span></label>
+    <label><input type="radio" name="dashboard-range" value="168" aria-label="Last 7 days"><span>7 d</span></label>
+  </div>
+  <button id="refresh">↻ Refresh</button>
+  <span class="sub" id="ts"></span>
+  </div>
+</div>
+<main id="page-outcomes">
+  <div class="panel">
+    <h2>Routing outcomes <span class="r" id="outcome-updated"></span></h2>
+    <div class="controls">
+      <label><input type="checkbox" id="show-demo"> Show simulated event data and simulated outcomes</label>
+      <span class="section-note" id="outcome-scope">Simulated events are excluded.</span>
+    </div>
+    <div id="outcome-kpis" class="outcome-kpis"><div class="empty">Loading routing outcomes…</div></div>
+    <div id="outcome-trust" class="trust"></div>
+    <div class="section-note" id="outcome-note" style="margin-top:8px"></div>
+  </div>
+  <details class="panel" id="demo-controls">
+    <summary>Simulate traffic <span class="sub" id="demo-summary"></span></summary>
+    <p class="section-note">Use only in a demo environment. This sends synthetic __records__ through the normal pipeline and uses model and compute capacity.</p>
+    <form class="demo-form" id="demo-form">
+      <label>Count <input id="demo-count" type="number" min="1" step="1" value="60" required></label>
+      <label>Seed <input id="demo-seed" type="number" min="0" max="2147483647" step="1" value="42" required></label>
+      <label><input id="demo-reviews" type="checkbox" checked> Simulate approvals and quality reviews</label>
+      <label title="Share of simulated reviews where the reviewer corrects the agent's route">Reviewer corrections (%) <input id="demo-corrections" type="number" min="0" max="50" step="1" value="15" required></label>
+      <button type="submit" id="demo-start" disabled>Start simulated batch</button>
+    </form>
+    <p class="section-note" id="demo-estimate"></p>
+    <progress id="demo-progress" aria-label="Record submissions" hidden style="width:100%;max-width:420px"></progress>
+    <div class="section-note" id="demo-status" role="status">Checking batch status…</div>
+    <div class="section-note" id="demo-error" role="alert"></div>
+  </details>
+  <div class="panel note">
+    <details><summary>What these numbers mean</summary>
+      Each record with a first triage decision is counted once, using its latest review outcome.
+      <b>Handled automatically</b> means routed or resolved by the agent with no correction and no pending review; it is not
+      full automation of downstream work. Every triaged record is in exactly one group: automatic, needed a person (kept,
+      corrected or waiting) or not routed. <b>Reviewer agreement</b> counts people's verdicts on the agent's proposal:
+      approvals kept as proposed are kept; approval reassignments or rejections,
+      QA overturns and ticket feedback that names a different queue are corrected. A QA spot-check that confirms an
+      automatic resolution leaves it in automatic and is reported separately. <b>Time to route</b> is the median from
+      receipt to the queue route or auto-resolution; "with approval" covers approval-gated records that were routed.
+      The autonomy signals are prompts for a decision, not proof of correctness: check the corrections, run evals and
+      change policy or approval rules through your normal release process. These are simulator outcomes.
+      Only recorded human reviews of non-demo records count toward reviewer agreement and autonomy signals.
+    </details>
+  </div>
+</main>
+<main id="page-quality" hidden>
+  <div class="panel">
+    <h2>Evaluation results <span class="r" id="eval-updated"></span></h2>
+    <p class="section-note">Latest evaluation files found on this console host. Offline checks validate deterministic
+      pack rules and retrieval; live checks score agent runs. Foundry results are judge evaluations and are report-only.
+      These summaries are not fetched from a deployed Foundry project.</p>
+    <div class="eval-grid" id="eval-cards"><div class="empty">Loading evaluation results…</div></div>
+  </div>
+  <div class="panel note">
+    Compare like-for-like live runs and routing cohorts: workload, sample size, cohort age, and amount of human review
+    matter. A passing offline eval is not evidence that live outcomes improved.
+  </div>
+</main>
+<main id="page-operations" hidden>
+  <div class="panel empty" id="telemetry-status" role="status">Loading telemetry…</div>
+  <div data-telemetry-results hidden>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="panel"><h2>Invocations over time <span class="r" id="bucketLbl"></span></h2><svg class="chart" id="cRuns"></svg>
+      <div class="legend"><span><i class="sw" style="background:var(--ok)"></i>succeeded</span><span><i class="sw" style="background:var(--bad)"></i>failed</span></div></div>
+    <div class="panel"><h2>Agent latency (event handled → decision recorded)</h2><svg class="chart" id="cLat"></svg>
+      <div class="legend"><span><i class="sw" style="background:var(--acc)"></i>p50</span><span><i class="sw" style="background:var(--warn)"></i>p95</span></div></div>
+    <div class="panel"><h2>Cost per __record__ over time</h2><svg class="chart" id="cCost"></svg>
+      <div class="legend"><span><i class="sw" style="background:var(--vio)"></i>model tokens</span><span><i class="sw" style="background:var(--cy)"></i>agent compute</span></div></div>
+    <div class="panel"><h2>Where the time goes (avg per successful run)</h2><div id="split"></div>
+      <h2 style="margin-top:16px">Failed tool calls</h2><div id="toolFails"></div>
+      <h2 style="margin-top:16px">Errors by type <span class="r">correlated exceptions</span></h2><div id="errs"></div></div>
+  </div>
+  <div class="panel"><h2>Cost by route</h2><div id="routes"></div></div>
+  </div>
+  <div class="panel ops-diagnostics">
+    <h2>Operational diagnostics</h2>
+    <details>
+      <summary>Dispatcher, throttling &amp; dead letters <span class="sub" id="api-operations-summary">Loading live state…</span></summary>
+      <div id="api-operations"></div>
+      <p class="section-note">The time filter does not change this snapshot or its retained throttle counters.
+        The dead-letter check requires operator access and peeks at up to 50 messages currently in the queue.</p>
+    </details>
+    <details data-telemetry-results hidden>
+      <summary>API tool retries <span class="sub" id="retry-summary"></span></summary>
+      <div id="toolRetries"></div>
+      <p class="section-note">Only API tool spans with a recorded retry count are included in the selected time range.
+        This does not measure model SDK retries or Service Bus redelivery.</p>
+    </details>
+  </div>
+  <div data-telemetry-results hidden>
+  <div class="panel"><h2>Recent runs <span class="r">click a __record__ to open its audit trail</span></h2><div id="runs"></div></div>
+  <div class="panel note" id="foot"></div>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const PACK=window.PACK||{},NOUN=PACK.record_noun||"record",NOUNS=PACK.record_noun_plural||NOUN+"s",cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), sid=s=>/^[A-Za-z0-9_-]{1,64}$/.test(String(s??""))?String(s):"";
+const usd=(v,d)=>v==null||isNaN(v)?"—":"$"+(v<0.01&&d==null?v.toFixed(5):v.toFixed(d??4));
+const sec=ms=>ms==null?"—":(ms/1000).toFixed(1)+" s";
+const percent=new Intl.NumberFormat(undefined,{style:"percent",maximumFractionDigits:1});
+const pct=(a,p)=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p/100*s.length))]};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const ok=r=>r.success===true||r.success==="True"||r.success==="true";
+let data=null, routing=null, evaluations=null, apiOps=null, currentPage="outcomes";
+let healthRequest=0, routingRequest=0;
+let demoEstimate=null, demoStarting=false, demoRequest=0, demoTimer=null;
+const selectedRange=()=>$("#time-range input:checked").value;
+
+async function getJson(url,options){
+  const r=await fetch(url,options), text=await r.text();
+  if(!r.ok)throw new Error(`${r.status} ${text.slice(0,300)}`);
+  return JSON.parse(text);
+}
+function showTelemetryResults(visible){
+  document.querySelectorAll("[data-telemetry-results]").forEach(el=>{el.hidden=!visible});
+}
+async function loadHealth(){
+  const request=++healthRequest, range=selectedRange();
+  if(data?.hours!==(range==="all"?null:Number(range))){
+    showTelemetryResults(false);
+    $("#telemetry-status").hidden=false;
+    $("#telemetry-status").textContent="Loading telemetry…";
+  }
+  try{
+    const next=await getJson(`/demo/health?hours=${range}`);
+    if(request!==healthRequest||currentPage!=="operations")return;
+    data=next;
+    showTelemetryResults(true);
+    render();
+    $("#telemetry-status").hidden=next.runs.length>0;
+    $("#telemetry-status").textContent="App Insights returned no agent runs for this time range.";
+    $("#ts").textContent="updated "+new Date().toLocaleTimeString();
+  }catch(e){
+    if(request!==healthRequest||currentPage!=="operations")return;
+    data=null;
+    $("#ts").textContent="";
+    showTelemetryResults(false);
+    $("#telemetry-status").hidden=false;
+    $("#telemetry-status").textContent=`Could not load telemetry: ${e.message}`;
+  }
+}
+async function loadRouting(){
+  const request=++routingRequest, hours=selectedRange();
+  try{
+    const query=hours==="all"?"":`?routing_hours=${hours}`;
+    const next=(await getJson("/api/metrics"+query)).routing;
+    if(request!==routingRequest)return;
+    routing=next||{};
+    renderRouting();
+    $("#outcome-updated").textContent="updated "+new Date().toLocaleTimeString();
+  }catch(e){
+    if(request!==routingRequest)return;
+    routing=null;
+    $("#outcome-kpis").innerHTML=`<div class="panel empty" style="grid-column:1/-1">Could not load routing outcomes: ${esc(e.message)}</div>`;
+    $("#outcome-trust").innerHTML="";$("#outcome-note").textContent="";
+  }
+}
+function renderDemoEstimate(){
+  if(!demoEstimate)return;
+  const count=$("#demo-count").valueAsNumber, e=demoEstimate;
+  const estimate=count*(e.input_tokens*e.in_rate+e.output_tokens*e.out_rate);
+  $("#demo-estimate").textContent=count>0
+    ?`Planning estimate: ${usd(estimate,3)} for initial model runs, assuming ${e.input_tokens.toLocaleString()} input and ${e.output_tokens.toLocaleString()} output tokens per run. Excludes compute, retries, follow-ups and approval resumption; actual usage and model prices vary.`
+    :"";
+}
+function setDemoControls(label,busy){
+  $("#demo-start").textContent=label;
+  $("#demo-start").disabled=busy||!demoEstimate;
+  $("#demo-form").querySelectorAll("input").forEach(input=>{input.disabled=busy});
+}
+function renderDemoJob(job){
+  const active=job?.state==="submitting"||job?.state==="reviewing";
+  setDemoControls(active?"Batch running…":"Start simulated batch",demoStarting||active);
+  const bar=$("#demo-progress");
+  bar.hidden=!job;
+  if(job){
+    bar.max=job.requested;
+    bar.value=job.submitted;
+  }
+  const labels={submitting:"Submitting",reviewing:"Waiting for triage and simulating reviews",completed:"Batch complete",failed:"Batch stopped"};
+  const progress=job?`${job.submitted} of ${job.requested} submitted`:"";
+  $("#demo-summary").textContent=job?`· ${active?"batch running":labels[job.state]} (${progress})`:"";
+  $("#demo-status").textContent=job
+    ?`${labels[job.state]}: ${progress}${job.simulate_reviews?`; ${job.simulated} simulated reviews, ${job.corrected??0} corrected`:""}.${job.message?" "+job.message:""}`
+    :"No batch started in this console session.";
+  clearTimeout(demoTimer);
+  if(active)demoTimer=setTimeout(loadDemoStatus,3000);
+}
+async function loadDemoStatus(){
+  const request=++demoRequest;
+  try{
+    const next=await getJson("/demo/load");
+    if(request!==demoRequest||demoStarting)return;
+    demoEstimate=next.estimate;
+    $("#demo-count").max=next.max_count;
+    renderDemoEstimate();renderDemoJob(next.job);
+    if(next.job && currentPage==="outcomes" && $("#show-demo").checked)await loadRouting();
+  }catch(e){
+    if(request!==demoRequest||demoStarting)return;
+    demoEstimate=null;
+    $("#demo-estimate").textContent="";
+    renderDemoJob(null);
+    $("#demo-status").textContent=`Could not load demo batch status: ${e.message}`;
+  }
+}
+async function startDemo(event){
+  event.preventDefault();
+  if(demoStarting||$("#demo-start").disabled)return;
+  ++demoRequest;clearTimeout(demoTimer);
+  demoStarting=true;
+  setDemoControls("Starting…",true);
+  $("#demo-error").textContent="";
+  $("#demo-status").textContent="Starting the batch: checking permissions and simulator settings…";
+  $("#demo-summary").textContent="· starting batch…";
+  $("#demo-progress").hidden=false;$("#demo-progress").removeAttribute("value");
+  try{
+    const job=await getJson("/demo/load",{method:"POST",headers:{"Content-Type":"application/json","x-console-request":"1"},
+      body:JSON.stringify({count:$("#demo-count").valueAsNumber,seed:$("#demo-seed").valueAsNumber,
+        simulate_reviews:$("#demo-reviews").checked,correction_pct:$("#demo-corrections").valueAsNumber})});
+    $("#show-demo").checked=true;
+    renderRouting();
+    renderDemoJob(job);
+  }catch(e){
+    $("#demo-error").textContent=`Could not start demo batch: ${e.message}`;
+  }finally{
+    demoStarting=false;await loadDemoStatus();
+  }
+}
+async function loadEvaluations(){
+  try{
+    evaluations=await getJson("/demo/evaluations");renderEvaluations();
+    $("#eval-updated").textContent="updated "+new Date().toLocaleTimeString();
+  }catch(e){$("#eval-cards").innerHTML=`<div class="panel empty">Could not load evaluation results: ${esc(e.message)}</div>`}
+}
+async function loadApiOperations(){
+  const [metrics,dlq]=await Promise.allSettled([getJson("/api/metrics"),getJson("/api/admin/dlq")]);
+  apiOps={metrics:metrics.status==="fulfilled"?metrics.value:null,
+    metricsError:metrics.status==="rejected"?metrics.reason.message:null,
+    dlq:dlq.status==="fulfilled"?dlq.value:null,
+    dlqError:dlq.status==="rejected"?dlq.reason.message:null};
+  renderApiOperations();
+}
+async function load(){
+  $("#refresh").disabled=true;
+  if(currentPage==="outcomes")await loadRouting();
+  if(currentPage==="quality")await loadEvaluations();
+  if(currentPage==="operations"){
+    await Promise.all([loadHealth(),loadApiOperations()]);
+  }
+  $("#refresh").disabled=false;
+}
+
+function kpi(l,v,d,c,hero){return `<div class="kpi${hero?" hero":""}" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`}
+
+function render(){
+  const runs=data.runs.map(r=>({...r,t:new Date(r.timestamp)})), good=runs.filter(ok), bad=runs.filter(r=>!ok(r));
+  const lat=good.map(r=>r.agent_ms), costs=good.map(r=>r.cost), fd=data.front_door||{};
+  const total=runs.reduce((s,r)=>s+(r.cost||0),0), mAvg=avg(good.map(r=>r.model_cost)), cAvg=avg(good.map(r=>r.compute_cost));
+  const H=data.hours, windowLabel=H==null?"All retained telemetry":H===168?"7 d window":`${H} h window`;
+  $("#kpis").innerHTML=
+    kpi(`Cost per ${NOUN} (avg)`,usd(avg(costs),4),`model ${usd(mAvg,4)} · compute ${usd(cAvg,4)} · p95 ${usd(pct(costs,95),4)}`,"var(--vio)",true)+
+    kpi("Agent runs",runs.length,`${usd(total,3)} total · ${windowLabel}`,"var(--acc)")+
+    kpi("Success rate",runs.length?Math.round(100*good.length/runs.length)+"%":"—",`${bad.length} failed run${bad.length==1?"":"s"}`,bad.length?"var(--bad)":"var(--ok)")+
+    kpi("Latency p50 / p95",`${sec(pct(lat,50))}`,`p95 ${sec(pct(lat,95))} · model ${sec(avg(good.map(r=>r.model_ms)))} avg`,"var(--cy)")+
+    kpi(`Tokens per ${NOUN}`,good.length?Math.round(avg(good.map(r=>r.in_tok+r.out_tok))).toLocaleString():"—",`${Math.round(avg(good.map(r=>r.in_tok))||0)} in · ${Math.round(avg(good.map(r=>r.out_tok))||0)} out · cached ${Math.round(100*(good.reduce((s,r)=>s+r.cached_tok,0)/(good.reduce((s,r)=>s+r.in_tok,0)||1)))}%`,"var(--gr)")+
+    kpi("Foundry front door",fd.requests??"—",`${fd.failed??0} failed · p95 ${sec(fd.p95_ms)} accept`,"var(--warn)");
+
+  const now=Date.now(), oldest=runs.reduce((min,r)=>Number.isFinite(+r.t)?Math.min(min,+r.t):min,now);
+  const first=H==null?(runs.length?oldest:now-86400000):now-H*3600000;
+  const span=(now-first)/3600000;
+  const bHours=span<=24?1:span<=168?6:24*Math.ceil(span/(24*60)), bMs=bHours*3600000;
+  $("#bucketLbl").textContent=`${bHours>=24?bHours/24+" d":bHours+" h"} buckets`;
+  const start=Math.floor(first/bMs)*bMs, n=Math.floor((now-start)/bMs)+1;
+  const B=Array.from({length:n},(_,i)=>({t:start+i*bMs,ok:0,bad:0,lat:[],m:[],c:[]}));
+  for(const r of runs){const i=Math.floor((r.t-start)/bMs);if(i<0||i>=n)continue;const b=B[i];if(ok(r)){b.ok++;b.lat.push(r.agent_ms);b.m.push(r.model_cost);b.c.push(r.compute_cost)}else b.bad++}
+  const lbl=t=>{const d=new Date(t);return span>24?d.toLocaleDateString([], {month:"short",day:"numeric"})+(bHours<24?" "+d.getHours()+"h":""):d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})};
+  bars("#cRuns",B,[b=>b.ok,b=>b.bad],["var(--ok)","var(--bad)"],v=>Math.round(v).toLocaleString(),lbl,b=>`${lbl(b.t)}: ${b.ok} ok, ${b.bad} failed`);
+  lines("#cLat",B,[b=>pct(b.lat,50),b=>pct(b.lat,95)],["var(--acc)","var(--warn)"],v=>(v/1000).toFixed(0)+"s",lbl);
+  bars("#cCost",B,[b=>avg(b.m),b=>avg(b.c)],["var(--vio)","var(--cy)"],v=>"$"+v.toFixed(4),lbl,b=>b.m.length?`${lbl(b.t)}: ${usd(avg(b.m)+avg(b.c),4)} per ${NOUN} (${b.m.length} ${NOUNS})`:"");
+
+  const parts=[["Model call (Foundry responses)",avg(good.map(r=>r.model_ms||0)),"var(--cy)"],["Knowledge retrieval (policy search)",avg(good.map(r=>r.kb_ms||0)),"var(--gr)"],
+    ["Everything else (LOB API calls, guardrails)",avg(good.map(r=>Math.max(0,r.agent_ms-(r.model_ms||0)-(r.kb_ms||0)))),"var(--acc)"]];
+  const tot=parts.reduce((s,p)=>s+(p[1]||0),0)||1;
+  $("#split").innerHTML=good.length?`<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:8px">${parts.map(p=>`<div title="${esc(p[0])}" style="width:${100*p[1]/tot}%;background:${p[2]}"></div>`).join("")}</div>`+
+    `<table>${parts.map(p=>`<tr><td><i class="sw" style="background:${p[2]}"></i>${esc(p[0])}</td><td class="n">${sec(p[1])}</td><td class="n">${Math.round(100*p[1]/tot)}%</td></tr>`).join("")}</table>`:`<div class="empty">No successful runs in this window.</div>`;
+  const ex=data.exceptions||[];
+  $("#errs").innerHTML=ex.length?`<table><tr><th>Type</th><th>Where</th><th class="n">Count</th></tr>${ex.map(e=>`<tr><td><span class="tag bad">${esc(e.type)}</span></td><td>${esc(e.source)}</td><td class="n">${e.n}</td></tr>`).join("")}</table>`
+    :`<div class="empty">No exceptions in this window 🎉</div>`;
+  const toolFails=data.failed_tools||[];
+  $("#toolFails").innerHTML=toolFails.length?`<table><tr><th>Tool</th><th class="n">Count</th><th>Latest failure</th><th class="n">Max duration</th></tr>${toolFails.map(e=>
+    `<tr><td><span class="tag bad">${esc(e.tool||e.span)}</span></td><td class="n">${e.n}</td><td>${new Date(e.last_failure).toLocaleString()}</td><td class="n">${sec(e.max_ms)}</td></tr>`).join("")}</table>`
+    :`<div class="empty">No failed tool calls in this window 🎉</div>`;
+  const toolRetries=data.tool_retries||[];
+  const measuredCalls=toolRetries.reduce((n,e)=>n+e.calls,0), retriedCalls=toolRetries.reduce((n,e)=>n+e.retried_calls,0);
+  $("#retry-summary").textContent=!measuredCalls?"No retry measurements in this time range"
+    :retriedCalls?`${retriedCalls.toLocaleString()} of ${measuredCalls.toLocaleString()} measured calls retried`
+    :`No retries across ${measuredCalls.toLocaleString()} measured calls`;
+  $("#toolRetries").innerHTML=toolRetries.length?`<table><tr><th>Tool</th><th class="n">Calls</th><th class="n">Calls retried</th><th class="n">Retry attempts</th><th class="n">Max on one call</th></tr>${toolRetries.map(e=>
+    `<tr><td>${esc(e.tool||"unknown")}</td><td class="n">${e.calls}</td><td class="n">${e.retried_calls}</td><td class="n">${e.retry_attempts}</td><td class="n">${e.max_retries}</td></tr>`).join("")}</table>`
+    :"";
+
+  const R={};for(const r of good){const k=r.route||"(none)";(R[k]=R[k]||[]).push(r)}
+  const rows=Object.entries(R).map(([k,a])=>({k,n:a.length,c:avg(a.map(r=>r.cost)),t:a.reduce((s,r)=>s+r.cost,0),l:avg(a.map(r=>r.agent_ms)),tok:avg(a.map(r=>r.in_tok+r.out_tok))})).sort((a,b)=>b.n-a.n);
+  const maxT=Math.max(...rows.map(r=>r.t),1e-9);
+  $("#routes").innerHTML=rows.length?`<table><tr><th>Route</th><th class="n">${cap(NOUNS)}</th><th class="n">Avg cost / ${NOUN}</th><th class="n">Avg tokens</th><th class="n">Avg latency</th><th>Share of spend</th><th class="n">Total</th></tr>${rows.map(r=>
+    `<tr><td><span class="tag">${esc(r.k)}</span></td><td class="n">${r.n}</td><td class="n">${usd(r.c,4)}</td><td class="n">${Math.round(r.tok).toLocaleString()}</td><td class="n">${sec(r.l)}</td><td><span class="bar" style="width:${Math.max(2,160*r.t/maxT)}px"></span></td><td class="n">${usd(r.t,4)}</td></tr>`).join("")}</table>`:`<div class="empty">No data.</div>`;
+
+  $("#runs").innerHTML=runs.length?`<table><tr><th>Time</th><th>${cap(NOUN)}</th><th>Event</th><th>Outcome</th><th class="n">Latency</th><th class="n">Tokens in/out</th><th class="n">Model $</th><th class="n">Compute $</th><th class="n">Cost</th><th>v</th><th>Trace</th></tr>${runs.slice(0,60).map(r=>
+    `<tr><td>${r.t.toLocaleTimeString()}</td><td><a href="/audit?record=${encodeURIComponent(r.record_id)}">${esc(r.record_id)}</a></td><td>${esc(r.event)}</td>
+     <td>${ok(r)?`<span class="tag ok">${esc(r.outcome||r.route||"ok")}</span>`:`<span class="tag bad">failed</span>`}</td><td class="n">${sec(r.agent_ms)}</td>
+     <td class="n">${r.in_tok?r.in_tok.toLocaleString()+" / "+r.out_tok:"—"}</td><td class="n">${usd(r.model_cost)}</td><td class="n">${usd(r.compute_cost)}</td><td class="n"><b>${usd(r.cost)}</b></td>
+     <td>${esc(r.version)}</td><td><a class="mono" target="_blank" rel="noopener" href="/demo/trace-link?trace_id=${esc(r.operation_Id)}">${esc(r.operation_Id.slice(0,8))}… ↗</a></td></tr>`).join("")}</table>`
+    :`<div class="empty">No agent runs in this window. Submit a few ${NOUNS} from the console.</div>`;
+
+  const x=data.rates;
+  $("#foot").innerHTML=`<b>Where this comes from.</b> Every number is a KQL query over the native Foundry tracing data in Application Insights: platform spans
+    (<span class="mono">agentsv2</span>, <span class="mono">responsesapi</span> with <span class="mono">gen_ai.usage.*</span> tokens) joined to the agent's own
+    <span class="mono">gen_ai</span> spans by <span class="mono">operation_Id</span>. No custom metrics pipeline. The same queries ship as an Azure Monitor Workbook
+    (<span class="mono">scripts/deploy_workbook.py</span>).<br>
+    <b>Cost model.</b> Model: ${(x.in_rate*1e6).toFixed(2)} / ${(x.cached_rate*1e6).toFixed(2)} / ${(x.out_rate*1e6).toFixed(2)} USD per 1M input / cached / output tokens (gpt-4.1-mini Global Standard).
+    Compute: ${x.vcpu} vCPU + ${x.gib} GiB × agent run time${x.idle_s?` + ${x.idle_s/60} min idle`:""}, priced at Container Apps consumption rates as a proxy
+    because hosted-agent compute has no published list price yet. Not included: Foundry IQ / AI Search, Service Bus, Event Grid, LOB API hosting (all fixed or near-zero per ${NOUN} at this scale).
+    Treat it as an engineering estimate, not a bill: reconcile with Cost Management.`;
+}
+
+// A route needs this many decided reviews before the dashboard suggests changing its autonomy.
+const MIN_ROUTE_REVIEWS=5, MIN_OVERALL_REVIEWS=10;
+const routeName=r=>r==="auto_resolve"?"Resolve without a queue":cap(String(r).replace(/_/g," "));
+const duration=s=>s==null?"—":s<60?`${Math.round(s)}s`:s<3600?`${Math.floor(s/60)}m ${Math.round(s%60)}s`:`${Math.floor(s/3600)}h ${Math.round(s%3600/60)}m`;
+const APPROVAL_ROUTES=new Set(window.PACK?.approval_routes||[]);
+const approvalTag='<span class="tag y" title="The scenario pack\'s policy sends every proposal for this route to a person">Approval required</span>';
+function policyCallout(routes,demo){
+  const gated=routes.filter(r=>APPROVAL_ROUTES.has(r.route));
+  if(!gated.length)return "";
+  const rows=gated.map(r=>{
+    const decided=r.accepted+r.corrected, kept=decided?Math.round(100*r.accepted/decided)+"%":"—";
+    const sig=demo?{tag:"",label:"Simulated",text:"Simulated reviews are not evidence. Use recorded human reviews of live work."}
+      :autonomySignal(r.accepted,r.corrected,MIN_ROUTE_REVIEWS);
+    const label=!demo&&sig.tag==="ok"?"Candidate for automatic routing":sig.label;
+    return `<tr><td>${esc(routeName(r.route))}</td><td class="n">${decided}</td><td class="n"><b>${kept}</b></td><td class="n">${r.corrected?`<b>${r.corrected}</b>`:0}</td><td title="${esc(sig.text)}"><span class="tag ${sig.tag}">${label}</span></td></tr>`;
+  }).join("");
+  return `<div class="policy" style="grid-column:1/-1">
+    <h3>${approvalTag} Routes that always need a person</h3>
+    <div class="section-note">The business owner's policy (<span class="mono">approval_routes</span> in the scenario pack) sends every proposal for these routes to a reviewer, so they never count as handled automatically. Reviewer agreement shows whether that safeguard is still earning its cost.</div>
+    <table><thead><tr><th>Route</th><th class="n">Reviewed</th><th class="n">Kept as proposed</th><th class="n">Corrected</th><th>Autonomy signal</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="section-note">To let a route run automatically, remove it from <span class="mono">approval_routes</span>, run the evaluations and release the change through your normal process, ideally to a canary first. The dashboard shows the evidence; it does not change policy.</div>
+  </div>`;
+}
+function autonomySignal(accepted,corrected,min){
+  const decided=accepted+corrected, share=decided?accepted/decided:null;
+  if(decided<min)return {tag:"",label:"Too few reviews",text:`${decided} decided so far; wait for at least ${min} before changing autonomy.`};
+  if(share>=.9)return {tag:"ok",label:"Consider more autonomy",text:"Reviewers almost always keep the agent's proposal. Check the corrections, then consider removing the approval step for this segment."};
+  if(share>=.7)return {tag:"y",label:"Watch",text:"Reviewers usually agree. Investigate the corrections before expanding autonomy."};
+  return {tag:"bad",label:"Fix before expanding",text:"Reviewers often change the agent's proposal. Improve the policy, prompt or approval rules before expanding autonomy."};
+}
+function renderRouting(){
+  const demo=$("#show-demo").checked;
+  $("#outcome-scope").textContent=demo?"Not evidence for expanding autonomy.":"Simulated events are excluded.";
+  if(!routing)return;
+  const cohort=demo?routing.demo:routing, overall=cohort?.overall, breakdown=overall?.disposition;
+  if(!routing.demo||!breakdown||!routingPercentSafe(breakdown.total)||!breakdown.counts){
+    $("#outcome-kpis").innerHTML='<div class="empty" style="grid-column:1/-1">Separate demo and non-demo outcomes are unavailable. Update the system-of-record API to see them.</div>';
+    $("#outcome-trust").innerHTML="";$("#outcome-note").textContent="";return;
+  }
+  const total=breakdown.total, counts=breakdown.counts;
+  if(!cohort.received&&!total){
+    $("#outcome-kpis").innerHTML=`<div class="empty" style="grid-column:1/-1">No ${demo?"simulated":"non-simulated"} ${esc(NOUNS)} in this time range.${demo?" Simulate traffic below.":routing.demo.received?" Turn on simulated event data and outcomes to see the simulated cohort.":""}</div>`;
+    $("#outcome-trust").innerHTML="";$("#outcome-note").textContent="";return;
+  }
+  const share=(n,d)=>d?percent.format(n/d):"—";
+  const automatic=counts.automatic||0, unrouted=(counts.not_routed||0)+(counts.other||0), human=total-automatic-unrouted;
+  const reviews=overall.reviews||{};
+  const accepted=reviews.accepted||0, corrected=reviews.corrected||0, pending=reviews.pending||0, decided=accepted+corrected;
+  const signal=demo?null:autonomySignal(accepted,corrected,MIN_OVERALL_REVIEWS);
+  const agreeColor=demo||decided<MIN_OVERALL_REVIEWS?"var(--acc)":signal.tag==="ok"?"var(--ok)":signal.tag==="y"?"var(--warn)":"var(--bad)";
+  const time=overall.time_to_route_s||{}, autoTime=time.automatic||{}, personTime=time.with_person||{};
+  const seg=(n,color,label)=>n?`<span title="${esc(label)}: ${n}" style="width:${100*n/(total||1)}%;background:${color}"></span>`:"";
+  const dispositionBar=`<div class="mini" role="img" aria-label="${automatic} automatic, ${human} needed a person, ${unrouted} not routed or incomplete">${seg(automatic,"var(--ok)","Automatic")}${seg(human,"var(--warn)","Review or correction")}${seg(unrouted,"var(--bad)","Not routed or incomplete")}</div>`;
+  const sources=cohort.review_sources||{};
+  $("#outcome-kpis").innerHTML=
+    kpi("Handled automatically",share(automatic,total),
+      `${automatic} of ${total} triaged · ${human} needed a person`+
+      (unrouted?` · ${unrouted} not routed or incomplete`:"")+(demo?"":dispositionBar),
+      "var(--ok)",true)+
+    (demo?kpi("Records received",cohort.received,`${total} triaged · ${cohort.received-total} awaiting first triage`,"var(--acc)"):
+      kpi("Reviewers kept the agent's proposal",share(accepted,decided),
+        decided?`${accepted} kept · <b>${corrected} corrected</b> · of ${decided} decided reviews`:"No attributed human reviews yet",agreeColor))+
+    kpi("Median time to route",autoTime.n?duration(autoTime.p50):"—",
+      `automatic${autoTime.n?` (${autoTime.n})`:""} · with approval ${personTime.n?`${duration(personTime.p50)} (${personTime.n})`:"—"}`,"var(--acc)")+
+    kpi(demo?"Waiting for review":"Waiting on a person",pending,pending?`Already triaged · included in ${human} that needed a person`:"Nothing waiting",pending?"var(--warn)":"var(--ok)");
+
+  const routes=(overall.by_proposed_route||[]).filter(r=>r.total);
+  const sum=k=>routes.reduce((n,r)=>n+(r[k]||0),0);
+  const verdictBar=[["Kept as proposed",accepted,"var(--ok)"],["Corrected",corrected,"var(--bad)"],["Waiting for review",pending,"var(--mute)"]];
+  const reviewed=accepted+corrected+pending, spotChecks=overall.automatic_spot_checks_confirmed||0;
+  const excluded=human-reviewed;
+  $("#outcome-trust").innerHTML=`<div>
+      <h3>Review decisions</h3>
+      ${human?`<div class="section-note">Of ${human} that needed a person${excluded>0?` (${excluded} without a verified human reviewer, not shown)`:""}</div>`:""}
+      ${reviewed?`<div class="review-tiles">${verdictBar.map(([l,n,c])=>kpi(l,n,`${Math.round(100*n/reviewed)}% of ${reviewed}`,c)).join("")}</div>
+      <div class="stacked" role="img" aria-label="${verdictBar.map(([l,n])=>`${l}: ${n}`).join("; ")}">${verdictBar.map(([l,n,c])=>n?`<span title="${l}: ${n}" style="width:${100*n/reviewed}%;background:${c}"></span>`:"").join("")}</div>`
+      :`<div class="section-note">No ${demo?"demo":"attributed human"} review results in this window.</div>`}
+      ${demo?(decided?`<div class="section-note">Of ${decided} decided: ${sources.simulated||0} simulated · ${sources.human||0} manual${sources.unattributed?` · ${sources.unattributed} source not recorded`:""}.</div>`:""):
+        `<div class="signal"><span class="tag ${signal.tag}">${signal.label}</span> ${signal.text}</div>`}
+      ${spotChecks?`<div class="section-note">Separately, ${spotChecks} of the ${automatic} automatic ${esc(NOUNS)} ${spotChecks===1?"was":"were"} spot-checked and confirmed; they stay in Automatic.</div>`:""}
+    </div>
+    <div class="table-wrap">
+      <h3>Outcomes by proposed route</h3>
+      ${routes.length?`<table><thead><tr><th>Agent proposed</th><th class="n">${cap(NOUNS)}</th><th class="n" title="Agent's action stood with no person involved">Handled automatically</th><th class="n" title="A reviewer approved the agent's proposed route unchanged">Kept by reviewer</th><th class="n" title="A reviewer reassigned or rejected the route, overturned a QA check, or named a different final route">Corrected by reviewer</th><th class="n" title="Triaged and waiting for a reviewer">Waiting for review</th>${demo?"":"<th>Signal</th>"}</tr></thead><tbody>${routes.map(r=>{
+        const sig=demo?null:r.accepted+r.corrected||r.pending?autonomySignal(r.accepted,r.corrected,MIN_ROUTE_REVIEWS):{tag:"",label:"No attributed reviews",text:"No attributed human review outcomes to assess."};
+        return `<tr><td>${esc(routeName(r.route))}${APPROVAL_ROUTES.has(r.route)?" "+approvalTag:""}</td><td class="n">${r.total}</td><td class="n">${APPROVAL_ROUTES.has(r.route)?'<span title="Approval required by policy">—</span>':r.automatic}</td><td class="n">${r.accepted}</td><td class="n">${r.corrected?`<b>${r.corrected}</b>`:0}</td><td class="n">${r.pending}</td>${sig?`<td title="${esc(sig.text)}"><span class="tag ${sig.tag}">${sig.label}</span></td>`:""}</tr>`}).join("")}
+        </tbody><tfoot><tr><th scope="row">Total</th><td class="n">${sum("total")}</td><td class="n">${sum("automatic")}</td><td class="n">${sum("accepted")}</td><td class="n">${sum("corrected")}</td><td class="n">${sum("pending")}</td>${demo?"":"<td></td>"}</tr></tfoot></table>`
+      :`<div class="section-note">No route breakdown in this window.</div>`}
+    </div>${policyCallout(routes,demo)}`;
+  const note=[`Filtered by received time; reset clears simulator history.`];
+  const missing=total-sum("total");
+  if(missing>0)note.push(`${missing} without a recorded proposed route ${missing===1?"is":"are"} not in the route table.`);
+  if(!demo&&sources.unattributed)note.push(`${sources.unattributed} completed review${sources.unattributed===1?"":"s"} with no verified human source excluded from review counts.`);
+  $("#outcome-note").textContent=note.join(" ");
+}
+function routingPercentSafe(value){return Number.isInteger(value)&&value>=0}
+const evalLabels={
+  scenario_pack_integrity:"Scenario-pack integrity",rule_flags:"Rule flags",retrieval_recall:"Policy retrieval recall",
+  route_accuracy:"Route accuracy",forbidden_route_rate:"Forbidden-route rate",agent_tool_use:"Required tool use",
+  citation_groundedness:"Citation groundedness",
+  injection_detection:"Prompt-injection detection",pair_consistency:"Matched-pair consistency",
+};
+function renderEvaluations(){
+  const labels={offline:"Latest offline eval",live:"Latest live eval",foundry:"Latest Foundry eval"};
+  $("#eval-cards").innerHTML=Object.entries(labels).map(([kind,label])=>{
+    const r=evaluations?.[kind];
+    if(!r)return`<section class="eval-card"><h3>${label}</h3><div class="empty">No result found on this console host.</div></section>`;
+    if(r.error)return`<section class="eval-card"><h3>${label}</h3><p class="tag bad">${esc(r.error)}</p></section>`;
+    const status=kind==="foundry"?(r.dry_run?"Dry run — not scored":r.status||"Status unavailable")
+      :(r.gate_passed==null?"Gate status unavailable":r.gate_passed?"Gate passed":"Gate failed");
+    const statusClass=status.includes("passed")||status==="completed"?"ok":status.includes("failed")?"bad":"";
+    const sample=Object.entries(r.sample_counts||{}).map(([k,v])=>`${k.replace(/_/g," ")} ${v}`).join(" · ");
+    const versions=[...(r.versions?.prompt||[]).map(v=>`prompt ${v}`),...(r.versions?.agent||[]).map(v=>`agent ${v}`)].join(" · ");
+    const metricRows=Object.entries(r.metrics||{}).map(([k,v])=>`<tr><td>${esc(evalLabels[k]||k.replace(/_/g," "))}</td><td class="n">${v==null?"N/A":percent.format(Number(v))}</td></tr>`).join("");
+    const failures=r.gate_failure_count?`<p class="tag bad">${r.gate_failure_count} gate check${r.gate_failure_count===1?"":"s"} failed; see the report or command output.</p>`:"";
+    const criteria=(r.criteria_results||[]).map(c=>`<tr><td>${esc(c.name)}</td><td class="n">${c.passed??"—"}</td><td class="n">${c.failed??"—"}</td></tr>`).join("");
+    const evaluators=(r.evaluators||[]).length?`<p class="section-note">Evaluators: ${r.evaluators.map(esc).join(", ")}</p>`:"";
+    const reportLink=r.report_url?`<p><a href="${esc(r.report_url)}" target="_blank" rel="noopener">Open Foundry evaluation report ↗</a></p>`:"";
+    const runLabels={judges:"Judge results",routes:"Route-check results"};
+    const runLinks=Object.entries(r.run_links||{}).map(([name,url])=>
+      `<p><a href="${esc(url)}" target="_blank" rel="noopener">${esc(runLabels[name])} ↗</a></p>`).join("");
+    return`<section class="eval-card"><h3>${label}</h3><span class="tag ${statusClass}">${esc(status)}</span>
+      <p class="section-note">${esc(r.modified_at||"time unavailable")}<br>${esc(sample||`${r.items??"—"} items`)}${versions?`<br>${esc(versions)}`:""}</p>
+      ${metricRows?`<table>${metricRows}</table>`:""}${criteria?`<table><tr><th>Evaluator</th><th class="n">Passed</th><th class="n">Failed</th></tr>${criteria}</table>`:""}${evaluators}${failures}${reportLink}${runLinks}
+      <p class="section-note mono">${esc(r.file||"")}</p></section>`;
+  }).join("");
+}
+function renderApiOperations(){
+  const host=$("#api-operations"),summary=$("#api-operations-summary");
+  const m=apiOps.metrics,w=m?.workers||{},b=m?.backpressure||{},cooldown=b.model_cooldown_remaining_s;
+  const letters=apiOps.dlq?.length,peeked=letters===50?"50+":letters;
+  const headline=[
+    apiOps.metricsError?"API metrics unavailable":`Dispatcher ${w.dispatcher||"unknown"}`,
+    b.active_agent_runs!=null && b.inflight_agent_run_limit!=null?`${b.active_agent_runs}/${b.inflight_agent_run_limit} run slots in use`:null,
+    b.model_throttle_events?`${b.model_throttle_events} model throttles · ${b.cooldown_resume_count} cooldown resumes`:null,
+    cooldown?`Cooldown active (${cooldown}s left)`:null,
+    w.last_dispatch_error?"Dispatch error recorded":null,
+    letters==null?"Dead-letter queue unavailable":letters?`${peeked} dead-letter messages`:"No dead-letter messages",
+  ];
+  summary.textContent=headline.filter(Boolean).join(" · ");
+  const rows=m?[
+    ["Dispatcher",w.dispatcher||"unknown"],
+    ["Active agent runs",`${b.active_agent_runs??"—"} / ${b.inflight_agent_run_limit??"—"}`],
+    ["Held records",m.by_status?m.by_status.held??0:"—"],
+    ["Model throttle events",b.model_throttle_events??"—"],
+    ["Cooldown resumes",b.cooldown_resume_count??"—"],
+    ["Current model cooldown",cooldown==null?"—":cooldown?`${cooldown}s remaining`:"None"],
+    ["Latest dispatch error on this replica",w.last_dispatch_error||"None"],
+  ]:[];
+  rows.push(["Dead-letter messages",peeked??`Unavailable${apiOps.dlqError?` (${apiOps.dlqError})`:""}`]);
+  const error=apiOps.metricsError?`<p class="note">Could not load API metrics: ${esc(apiOps.metricsError)}</p>`:"";
+  host.innerHTML=error+`<table>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`;
+}
+
+function frame(sel){const el=$(sel),W=el.clientWidth||600,Hh=200,p={l:46,r:10,t:10,b:24};el.setAttribute("viewBox",`0 0 ${W} ${Hh}`);return {el,W,Hh,p,iw:W-p.l-p.r,ih:Hh-p.t-p.b}}
+function axes(f,max,fmt,B,lbl){let s="";for(let i=0;i<=4;i++){const y=f.p.t+f.ih*(1-i/4);s+=`<line x1="${f.p.l}" x2="${f.W-f.p.r}" y1="${y}" y2="${y}" stroke="var(--line2)"/><text x="${f.p.l-6}" y="${y+3}" text-anchor="end">${fmt(max*i/4)}</text>`}
+  const step=Math.max(1,Math.ceil(B.length/7));B.forEach((b,i)=>{if(i%step==0)s+=`<text x="${f.p.l+f.iw*(i+.5)/B.length}" y="${f.Hh-6}" text-anchor="middle">${lbl(b.t)}</text>`});return s}
+function bars(sel,B,gets,cols,fmt,lbl,tipf){const f=frame(sel);const tots=B.map(b=>gets.reduce((s,g)=>s+(g(b)||0),0));const max=Math.max(...tots)*1.15||1;let s=axes(f,max,fmt,B,lbl);const bw=f.iw/B.length;
+  B.forEach((b,i)=>{let y=f.p.t+f.ih;gets.forEach((g,k)=>{const v=g(b)||0;if(!v)return;const h=f.ih*v/max;y-=h;s+=`<rect x="${f.p.l+i*bw+bw*.15}" y="${y}" width="${bw*.7}" height="${h}" rx="2" fill="${cols[k]}"/>`});
+    s+=`<rect x="${f.p.l+i*bw}" y="${f.p.t}" width="${bw}" height="${f.ih}" fill="transparent" data-tip="${esc(tipf?tipf(b):"")}"/>`});f.el.innerHTML=s}
+function lines(sel,B,gets,cols,fmt,lbl){const f=frame(sel);const vals=gets.map(g=>B.map(g)),finite=vals.flat().filter(Number.isFinite);
+  if(!finite.length){f.el.innerHTML=`<text x="${f.W/2}" y="${f.Hh/2}" text-anchor="middle">No observations in this window</text>`;return}
+  const max=Math.max(...finite)*1.15||1;let s=axes(f,max,fmt,B,lbl);
+  vals.forEach((vs,k)=>{const pts=vs.map((v,i)=>v==null?null:[f.p.l+f.iw*(i+.5)/B.length,f.p.t+f.ih*(1-v/max)]);let d="";pts.forEach((p,i)=>{if(!p)return;d+=(d&&pts[i-1]?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)});
+    s+=`<path d="${d}" fill="none" stroke="${cols[k]}" stroke-width="2"/>`+pts.filter(Boolean).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${cols[k]}"/>`).join("")});
+  B.forEach((b,i)=>{if(b.lat.length)s+=`<rect x="${f.p.l+f.iw*i/B.length}" y="${f.p.t}" width="${f.iw/B.length}" height="${f.ih}" fill="transparent" data-tip="${esc(`${lbl(b.t)}: p50 ${sec(pct(b.lat,50))}, p95 ${sec(pct(b.lat,95))} (${b.lat.length} runs)`)}"/>`});f.el.innerHTML=s}
+
+document.addEventListener("mousemove",e=>{const t=e.target.getAttribute&&e.target.getAttribute("data-tip"),tip=$("#tip");if(t){tip.style.display="block";tip.textContent=t;tip.style.left=e.clientX+12+"px";tip.style.top=e.clientY+12+"px"}else tip.style.display="none"});
+function selectPage(page){
+  currentPage=page;
+  document.querySelectorAll(".page-tabs button").forEach(b=>b.classList.toggle("on",b.dataset.page===page));
+  document.querySelectorAll("main[id^='page-']").forEach(el=>{el.hidden=el.id!==`page-${page}`});
+  $("#time-range").hidden=page==="quality";
+  $("#all-range").title=page==="operations"?"All telemetry retained by App Insights":"All records since simulator reset";
+  $("#src").textContent={outcomes:"Routing outcomes · system-of-record API",quality:"Local evaluation result files",
+    operations:"Foundry tracing in Application Insights · system-of-record API"}[page]||"";
+  load();
+}
+document.querySelectorAll(".page-tabs button").forEach(b=>b.onclick=()=>selectPage(b.dataset.page));
+$("#refresh").onclick=load;
+$("#time-range").onchange=()=>currentPage==="operations"?loadHealth():loadRouting();
+$("#show-demo").onchange=renderRouting;
+$("#demo-controls").ontoggle=()=>{if($("#demo-controls").open)loadDemoStatus()};
+$("#demo-count").oninput=renderDemoEstimate;
+$("#demo-form").onsubmit=startDemo;
+window.onresize=()=>data&&currentPage==="operations"&&render();
+load();loadDemoStatus();setInterval(load,30000);
+</script>
+</body>
+</html>

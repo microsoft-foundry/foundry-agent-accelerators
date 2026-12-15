@@ -1,0 +1,40 @@
+{
+  "name": "claims",
+  "title": "Insurance FNOL claims triage",
+  "industry": "Insurance (P&C: auto and property)",
+  "agent_name": "claims-triage",
+  "record_noun": "claim",
+  "record_prefix": "CLM",
+  "wire": {
+    "record_prefix": "CLM",
+    "record_path": "/claims",
+    "record_id_field": "claimId",
+    "record_context_key": "claim",
+    "reference_path": "/policies",
+    "reference_id_field": "policy_id",
+    "reference_context_key": "policy",
+    "submitter_field": "claimant",
+    "details_field": "loss",
+    "event_prefix": "Contoso.Claims",
+    "event_source": "/contoso/claims",
+    "roles": {
+      "read": "Claims.Read",
+      "submit": "Claims.Submit",
+      "route": "Claims.Route",
+      "ticket_write": "Tickets.Write",
+      "request_approval": "Claims.RequestApproval",
+      "auto_resolve": "Claims.AutoResolve",
+      "approve": "Claims.Approve",
+      "admin": "Claims.Admin",
+      "read_personal": "Claims.ReadPersonal"
+    }
+  },
+  "reference_entity": "policy (coverages, deductibles, term)",
+  "routes": ["auto_resolve", "fast_track", "standard_adjuster", "complex_large_loss", "siu_referral", "needs_info", "coverage_question"],
+  "approval_routes": ["complex_large_loss", "coverage_question"],
+  "public_categories": ["glass", "towing", "collision", "comprehensive", "theft", "water", "wind"],
+  "public_close_outcomes": ["paid", "denied", "withdrawn"],
+  "risk_signals": ["EARLY_LOSS_HIGH_VALUE", "FREQUENT_CLAIMANT"],
+  "optional_features": ["follow_up_diary"],
+  "status": "reference: live-deployed, live-evaluated"
+}
