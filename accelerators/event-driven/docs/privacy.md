@@ -5,6 +5,11 @@ only for the work that needs it, and leave native message capture off. The appli
 they reach ordinary readers or the evaluation service. It does not try to guess whether each piece of text
 contains a name or address.
 
+The `Claims.Submit` role is a coarse intake permission; the sample does not verify that a caller owns a
+particular record before updating its document-derived fields. Keep document intake behind a trusted backend
+and do not grant this role directly to untrusted or cross-tenant callers. Before enabling independent submitters,
+add authenticated record ownership checks inside the guarded read/write path and test them with separate principals.
+
 ## Where data goes
 
 | Surface | Default and exceptions |

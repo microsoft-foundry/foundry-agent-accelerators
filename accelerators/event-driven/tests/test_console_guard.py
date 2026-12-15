@@ -382,3 +382,22 @@ def test_native_trace_keeps_timing_but_does_not_expand_hidden_evidence(console, 
     span = r.json()["spans"][f"{trace_id}:{span_id}"]
     assert span["verdict"] == "metadata_only" and span["recomputed_sha256"] is None
     assert span["native"] == {"start_ms": 12, "duration_ms": 34}
+
+
+def test_native_trace_does_not_treat_agent_reported_server_spans_as_api_enforcement(console, monkeypatch):
+    trace_id = "a" * 32
+    reported_id, api_id = "b" * 16, "c" * 16
+    monkeypatch.setattr(console, "APPI_ID", "/providers/Microsoft.Insights/components/customer-monitor")
+    monkeypatch.setattr(console, "api", lambda *_: httpx.Response(200, json=[
+        {"trace_id": trace_id, "span_id": reported_id, "kind": "server", "evidence_source": "agent_reported"},
+        {"trace_id": trace_id, "span_id": api_id, "kind": "server", "evidence_source": "api_generated"},
+    ]))
+    monkeypatch.setattr(console, "appi_query", lambda _: [])
+    client = TestClient(console.app, base_url="http://127.0.0.1:8770")
+
+    record_id = f"{console.WIRE['record_prefix']}-ABC123"
+    response = client.get(f"/demo/native-trace/{record_id}")
+
+    assert response.status_code == 200
+    verdicts = {key.rsplit(":", 1)[-1]: value["verdict"] for key, value in response.json()["spans"].items()}
+    assert verdicts == {reported_id: "agent_reported", api_id: "sor_record"}

@@ -314,6 +314,38 @@ def test_audit_trace_roundtrip_large_span(c):
     assert spans[0]["input"] == "x" * 60000
 
 
+def test_agent_trace_cannot_claim_api_enforcement_provenance(c):
+    cid = submit(c, "s1_glass_clean")[0]
+    span = {
+        "trace_id": "a" * 32, "span_id": "b" * 16, "kind": "server",
+        "evidence_source": "api_generated", "enforcement": {"verdict": "accepted"},
+    }
+
+    response = c.post(f"/claims/{cid}/trace", json={"spans": [span]}, headers=AGENT)
+
+    assert response.status_code == 202 and response.json()["stored"] == 1
+    saved = api.load_spans(cid)[0]
+    assert saved["evidence_source"] == "agent_reported"
+    assert "enforcement" not in saved
+    assert c.get(f"/claims/{cid}/trace").json()[0]["evidence_source"] == "agent_reported"
+
+
+def test_record_views_never_return_run_fencing_token(c):
+    cid = submit(c, "s1_glass_clean")[0]
+    secret = "slot-1." + "a" * 32
+    api.mutate_claim(cid, lambda claim: claim.update(run={
+        "kind": "submitted", "state": "dispatching", "token": secret,
+    }))
+
+    for path in (f"/claims/{cid}", f"/claims/{cid}/audit"):
+        response = c.get(path)
+        assert response.status_code == 200
+        assert secret not in response.text
+        record = response.json().get("claim", response.json())
+        assert "token" not in record.get("run", {})
+    assert api.get_claim(cid)["run"]["token"] == secret
+
+
 def test_metrics(c):
     for key in ("s1_glass_clean", "p1_water"):
         submit(c, key)
