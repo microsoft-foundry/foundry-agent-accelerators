@@ -90,7 +90,7 @@ explains how to remove the demo resources.
 
 **What it costs.** At list prices in East US 2, the default deployment costs about **$60 a month (about $2 a
 day) even when idle**, mostly for the always-on API container. For **four hours with 100 events total**, then
-teardown, the estimate is **about $3.50 total; budget $5**. This assumes one agent run and one hosted session
+teardown, the estimate is **about $2.20 total; budget $3**. This assumes one agent run and one hosted session
 per event, with no separate evaluation runs. Foundry IQ grounding and private networking cost extra.
 See [Cost](docs/cost.md) for the assumptions and breakdown.
 

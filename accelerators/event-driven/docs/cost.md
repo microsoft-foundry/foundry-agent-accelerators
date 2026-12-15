@@ -8,7 +8,7 @@ dated, conservative starting point for the default demo, not a quote.
 ## Ballpark for the default demo deployment
 
 **Summary:** about **$60 a month (about $2 a day) when idle**. For **four hours with 100 events total** and then
-teardown, estimate **about $3.50 total** and budget **$5**. This is a planning estimate, not a measured bill or a cap.
+teardown, estimate **about $2.20 total** and budget **$3**. This is a planning estimate, not a measured bill or a cap.
 
 These figures assume the defaults: claims pack, Bicep, `bundled` grounding, no private networking,
 `gpt-4.1-mini` (Global Standard) in East US 2. Prices are Azure retail list prices in USD from December 2026.
@@ -37,13 +37,28 @@ uses about 23,100 input and 2,200 output tokens per run from mixed-workload tele
 | Item | Basis | Estimated cost |
 |---|---|---|
 | Model tokens | 2.31M input × $0.40/M (uncached) + 0.22M output × $1.60/M | $1.28 |
-| Hosted-agent compute | 100 sessions × (16/60 hours) × $0.0615/h, based on 0.5 vCPU and 1 GiB per session. The 16 minutes include the default 15-minute [billable idle timeout](https://learn.microsoft.com/azure/foundry/agents/how-to/manage-hosted-agent-costs#understand-how-session-compute-adds-up). | $1.64 |
+| Hosted-agent compute | 100 sessions × (3/60 hours) × $0.0615/h, based on 0.5 vCPU and 1 GiB per session. Assumes one minute of work plus the configured two-minute [billable idle timeout](https://learn.microsoft.com/azure/foundry/agents/how-to/manage-hosted-agent-costs#understand-how-session-compute-adds-up). | $0.31 |
 | Baseline infrastructure | Four hours of the default stack; assumes teardown afterward | ~$0.40 |
 | Logs, messaging and storage | Allowance for usage above the idle baseline | ~$0.20 |
-| **Total** | | **~$3.50** |
+| **Total** | | **~$2.20** |
 
 Approval continuations, retries, or longer runs can increase usage. Separate evaluation runs add model and compute
 costs. Infrastructure keeps accruing charges until you tear it down.
+
+### Stop a session after a run
+
+The accelerator does not stop each sandbox explicitly. To automate earlier shutdown, use a separate cleanup worker
+after dispatch. Correlate the stored dispatch ID with the Foundry routine run and use the run's `session_id`.
+Do not treat the accelerator's `/dispatch-runs/{run_token}/complete` call as the stop signal: it releases a
+dispatcher slot before the agent emits its final response. After Foundry reports the run and its response are
+complete and the business writes are committed, use an identity authorized to manage that session to
+[stop that session](https://learn.microsoft.com/azure/foundry/agents/how-to/manage-hosted-sessions#stop-a-session):
+`POST /agents/{agentName}/endpoint/sessions/{sessionId}:stop?api-version=v1` relative to the Foundry project endpoint.
+Stop ends compute without deleting the session; it is not a way to cancel just one response.
+
+Start with terminal, one-shot events. Do not stop from inside the agent handler or while work is still in flight.
+Leave sessions with pending reminders or other follow-ups on the idle timeout until you verify that those paths
+resume correctly after an explicit stop.
 
 ### Add-ons
 
@@ -64,8 +79,8 @@ idle baseline only; it does not validate the four-hour demo estimate.
    and retrieval activity for each record. LangGraph tool selection can create multiple model turns per record.
 3. Calculate model usage with the current price for the exact model deployment and region. Include cached-input
    pricing only when the deployment's current price list provides it.
-4. Estimate hosted-agent compute and shared services separately. The console's compute estimate uses a proxy and
-   omits shared or fixed service charges; it is not an invoice.
+4. Estimate hosted-agent compute and shared services separately. The console uses a proxy for active compute and
+   omits idle sandbox time and shared or fixed service charges; it is not an invoice.
 5. Test peak arrival patterns and concurrency. Check actual quotas, throttling, queue age, logs, network and
    monitoring costs before projecting monthly totals.
 
@@ -79,6 +94,8 @@ so another developer can reproduce it.
 - **Grounding:** `bundled` avoids provisioning Azure AI Search; Foundry IQ adds search resources and may change token
   usage. Measure both with the same dataset rather than assuming a ratio.
 - **Prompt and context size:** keep policy sections and record history relevant; evaluate quality and usage together.
+- **Hosted-agent idle compute:** the accelerator sets the minimum two-minute timeout in [azure.yaml](../azure.yaml).
+  Existing deployments need a new agent version to pick it up. Shorter timeouts can mean more cold starts.
 - **Scale the API to zero** when idle (`minReplicas: 0`) only for demos or workloads where paused dispatch is
   acceptable; the dispatcher and SLA sweeper run in the API process.
 - **Tear down:** `azd down --purge` deletes provisioned resources, including the soft-deleted Foundry account.

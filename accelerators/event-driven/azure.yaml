@@ -44,6 +44,8 @@ services:
     # Must equal AGENT_NAME in src/agent/scenario.py and the AGENT_NAME azd env value (default claims-triage).
     name: claims-triage
     project: src/agent
+    sessionConfiguration:
+      idleTimeoutSeconds: 120
     # Memory snapshots: each new session restores the initialized process instead of re-running startup
     # (docs/options.md). azd needs AZD_ALPHA_ENABLE_AGENTS_MEMORY_SNAPSHOT=true for this field.
     enableMemorySnapshot: true
