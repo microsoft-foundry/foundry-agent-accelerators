@@ -119,7 +119,7 @@ Two items remain open before the visibility flip:
 |---|---|
 | FastAPI pinned to `==0.162.5` and `starlette>=1.3.1` required, which resolves all 14 Starlette advisories. `pip-audit` is now **clean on all four manifests**. | `src/api/requirements.txt`, `src/console/requirements.txt`, `requirements-dev.txt` |
 | Every third-party action pinned to a full commit SHA, with a `# vN` comment so Dependabot can update it. Covers `actions/checkout`, `actions/setup-python`, `hashicorp/setup-terraform`, `Azure/setup-azd`, `azure/login`, and `actions/upload-artifact`. | `.github/workflows/ci.yml`, `.github/workflows/deploy.yml` |
-| azd extensions pinned to the versions tested end-to-end: `azure.ai.agents 1.3.0` and `azure.ai.routines 1.0.0`. | `.github/workflows/deploy.yml`, `.devcontainer/devcontainer.json` |
+| azd extensions pinned to the versions tested end-to-end: `azure.ai.agents 1.3.1` and `azure.ai.routines 1.0.0`. | `.github/workflows/deploy.yml`, `.devcontainer/devcontainer.json` |
 | Base image pinned by digest: `python:3.12-slim@sha256:5b5fe805…6ec15016`. | `src/api/Dockerfile` |
 | Devcontainer azd feature corrected to `ghcr.io/azure/azure-dev/azd:0` with `version: 1.40.2`. The `:1` tag does not exist. | `.devcontainer/devcontainer.json` |
 | **Dependabot** configured for `github-actions`, `pip` (root, api, agent, console), `docker`, `terraform`, and `devcontainers`. Updates run weekly and are grouped. | `.github/dependabot.yml` (new) |

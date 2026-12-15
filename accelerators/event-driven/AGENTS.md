@@ -38,7 +38,7 @@ seams below. Edit the pack, never the copies** (`--check` and `tests/test_scenar
 | `src/console/` | Local operator console (submit scenarios, approvals, audit, health). `scenarios.py` = *copy of the active pack's* demo data. Colors are light/dark tokens in `static/theme.css` (no hex in pages); the architecture page reuses the L1 PNG from [the architecture docs](docs/architecture.md) | console UX |
 | `infra/bicep/` and `infra/terraform/` | **Two equivalent IaC flavors.** Same resources, roles, settings and outputs | any infra change: **change both** |
 | `infra/shared/workbook.json` | Azure Monitor workbook used by both flavors | dashboards |
-| `scripts/hooks/` | azd `postprovision` (verify event subscription; seed reminder toolbox, Foundry IQ knowledge base (pruning stale sections) and knowledge toolbox) and `postdeploy` (bootstrap agent identity roles, health/readiness check) | post-deploy wiring |
+| `scripts/hooks/` | azd `preprovision` (clear stale API image and agent identity), `predown` (confirmed Foundry cleanup for dedicated deployments), `postprovision` (verify event subscription; seed reminder toolbox, Foundry IQ knowledge base (pruning stale sections) and knowledge toolbox) and `postdeploy` (bootstrap agent identity roles, health/readiness check) | deployment lifecycle |
 | `scripts/select_iac.py` / `select_scenario.py` | Switch Bicep <-> Terraform / switch the active scenario pack | |
 | `evals/` | `dataset.jsonl` (*copy of the active pack's*; one row per scenario), `eval.yaml` (thresholds), `run_evals.py` (offline + `--live`, opt-in `--foundry` report via `foundry_evals.py`) | add a case per new behavior, in the pack |
 | `.github/skills/`, `.claude/skills/` | Agent skills: `new-scenario-pack`, `connect-system-of-record`, `bring-your-own-knowledge`, `add-event-source` (mirrored, tested) | |
@@ -58,7 +58,7 @@ src\agent\.venv\Scripts\python -m pip install -r src\agent\requirements.txt
 .\.venv\Scripts\python scripts\select_scenario.py it-incident # switch pack; use claims to switch back
 az bicep build --file infra/bicep/main.bicep --stdout > $null      # if you touched Bicep
 terraform -chdir=infra/terraform fmt -check; terraform -chdir=infra/terraform init -backend=false; terraform -chdir=infra/terraform validate   # if you touched Terraform
-azd provision && azd deploy --all                      # deploy (see docs/deployment.md)
+azd up                                                 # deploy; see minimum versions in docs/deployment.md
 python evals/run_evals.py --live                       # live evals against the deployed agent
 # pip fails behind an enterprise feed or TLS proxy? See docs/troubleshooting.md#local-setup. Never loosen the pins.
 python evals/run_evals.py --foundry                    # opt-in: score the latest live run in Foundry (report only; --dry-run builds rows only)
