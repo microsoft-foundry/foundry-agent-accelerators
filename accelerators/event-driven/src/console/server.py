@@ -419,8 +419,10 @@ def native_trace(record_id: str):
         hidden = s.get("content_hidden", False)
         rec = None if hidden else hashlib.sha256(json.dumps({"input": s.get("input"), "output": s.get("output")},
                                                             sort_keys=True, default=str).encode()).hexdigest()
-        if not n and s.get("kind") == "server":
+        if not n and s.get("evidence_source") == "api_generated" and s.get("kind") == "server":
             verdict = "sor_record"  # the LOB API's own enforcement log; it is not instrumented to App Insights
+        elif not n and s.get("evidence_source") == "agent_reported":
+            verdict = "agent_reported"
         elif not n and s.get("evidence_only"):
             verdict = "evidence_only"  # model call; LangGraph auto-tracing emits its native chat span
         elif s.get("sha256") and hidden:

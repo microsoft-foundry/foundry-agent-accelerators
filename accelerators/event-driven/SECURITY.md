@@ -16,5 +16,5 @@ please review the latest guidance for Microsoft repositories at
 ## Security model
 
 How identities, authorization, guardrails, and network options work in this accelerator, plus a
-production-hardening checklist: [docs/security.md](docs/security.md). The pre-public security assessment is at
-[docs/security/pre-public-security-assessment.md](docs/security/pre-public-security-assessment.md).
+production-hardening checklist: [docs/security.md](docs/security.md). See the repository-root
+[public-release security assessment](../../SECURITY_ASSESSMENT.md) for the current review.

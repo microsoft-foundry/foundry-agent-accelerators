@@ -186,6 +186,8 @@ def span_view(span: dict, p: Principal) -> dict:
     if kind not in ("agent", "llm", "retrieval", "tool", "server"):
         kind = "span"
     view = {"kind": kind, "name": kind, "content_hidden": True}
+    if span.get("evidence_source") in ("api_generated", "agent_reported"):
+        view["evidence_source"] = span["evidence_source"]
     for key, size in (("trace_id", 32), ("span_id", 16), ("parent_span_id", 16), ("sha256", 64)):
         value = span.get(key)
         if isinstance(value, str) and len(value) == size and re.fullmatch(r"[0-9a-f]+", value):
@@ -203,7 +205,8 @@ def span_view(span: dict, p: Principal) -> dict:
             "http.response.status_code", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens", "retrieval.documents",
         ) if type(attrs.get(key)) is int}
     enforcement = span.get("enforcement")
-    if isinstance(enforcement, dict) and enforcement.get("verdict") in ("accepted", "rejected"):
+    if (span.get("evidence_source") == "api_generated" and isinstance(enforcement, dict)
+            and enforcement.get("verdict") in ("accepted", "rejected")):
         view["enforcement"] = {"verdict": enforcement["verdict"]}
     return view
 
@@ -239,7 +242,10 @@ def resolution_view(record: dict) -> dict | None:
 
 def case_view(record: dict, p: Principal) -> dict:
     if p.has(PERSONAL_ROLE):
-        return record
+        view = dict(record)
+        if isinstance(run := view.get("run"), dict):
+            view["run"] = {key: value for key, value in run.items() if key != "token"}
+        return view
     view = record_summary(record)
     triage = object_field(record, "triage")
     diary = object_field(record, "follow_up")
@@ -1376,6 +1382,7 @@ async def audit_trace(request: Request, call_next):
     span = {
         "trace_id": tp.group(1), "span_id": uuid.uuid4().hex[:16], "parent_span_id": tp.group(2),
         "name": f"record-api {request.method} {route_template}", "kind": "server", "service": "record-api",
+        "evidence_source": "api_generated",
         "start_ms": int(t0 * 1000), "end_ms": int(t1 * 1000), "duration_ms": int((t1 - t0) * 1000),
         "status": "ok" if resp.status_code < 400 else "error",
         "attributes": {
@@ -1828,7 +1835,9 @@ def post_trace(claim_id: str, body: SpansIn, request: Request, p: Principal = De
     for s in body.spans[:200]:
         if not re.fullmatch(r"[0-9a-f]{16}", str(s.get("span_id", ""))) or not re.fullmatch(r"[0-9a-f]{32}", str(s.get("trace_id", ""))):
             continue
-        s = {**s, "service": s.get("service") or "triage agent", "reported_by": p.name, "reported_by_oid": p.oid}
+        s = {key: value for key, value in s.items() if key != "enforcement"}
+        s = {**s, "service": s.get("service") or "triage agent", "evidence_source": "agent_reported",
+             "reported_by": p.name, "reported_by_oid": p.oid}
         if save_span(claim_id, s, insert_only=True):
             n += 1
     return {"stored": n}

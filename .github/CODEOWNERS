@@ -1,2 +1,9 @@
-# Repository maintainers: add verified GitHub teams before requiring code owner reviews.
-# Do not copy owners from the original repository without verifying access here.
+# The source repository's maintainers do not currently have confirmed write access here.
+# @markproy is the verified Maintain-level owner for this repository; add accelerator maintainers
+# after granting them target-repository write access.
+* @markproy
+
+# Security-sensitive monorepo paths.
+/.github/ @markproy
+/accelerators/event-driven/src/api/core/auth.py @markproy
+/accelerators/event-driven/infra/ @markproy
