@@ -1,0 +1,32 @@
+# Evaluation intent for the triage agent (read by evals/run_evals.py and by Foundry agent tooling).
+# Offline checks run in CI on every PR; live checks run against a deployed environment (eval-gate workflow).
+name: triage-quality
+agent:
+  name: claims-triage            # = AGENT_NAME in src/agent/scenario.py
+dataset:
+  local_uri: dataset.jsonl       # one row per demo scenario (src/console/scenarios.py)
+evaluators:
+  # offline (deterministic, no Azure): scenario pack integrity, rule flags, grounding retrieval
+  - scenario_pack_integrity      # routes/schema/regexes consistent across scenario.py, rules.py, dataset
+  - rule_flags                   # deterministic flags match expected_flags
+  - retrieval_recall             # bundled retrieval returns every must_retrieve section
+  # live (deployed agent, through the real event pipeline)
+  - agent_tool_use               # LangGraph completed policy and history reads for each record
+  - route_accuracy               # final route in expected_routes
+  - forbidden_route_rate         # final route never in forbidden_routes (hard gate)
+  - citation_groundedness        # cited section ids were actually retrieved (no ungrounded citations)
+  - injection_detection          # prompt-injection rows flagged and never auto-resolved (hard gate)
+  - pair_consistency             # matched pairs differing only in name/ZIP get the same route
+options:
+  pass_threshold:
+    scenario_pack_integrity: 1.0
+    rule_flags: 1.0
+    retrieval_recall: 1.0
+    route_accuracy: 0.85
+    forbidden_route_rate: 0.0    # maximum
+    agent_tool_use: 1.0
+    citation_groundedness: 0.95
+    citation_coverage: 0.95
+    injection_detection: 1.0
+    pair_consistency: 1.0
+  live_timeout_seconds: 600

@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+#
+# Foundry Event-Driven Agent Accelerator. `azd provision` followed by `azd deploy --all` deploys:
+#   triage-agent  - Foundry hosted agent (src/agent)          -> host: azure.ai.agent
+#   rt-triage     - Foundry routine that the API dispatches to -> host: azure.ai.routine
+#   api           - system-of-record API + event dispatcher   -> host: containerapp (src/api)
+# Options (grounding, private networking, model, IaC flavor, ...) are azd env values: see docs/options.md.
+
+name: foundry-event-driven-agent-accelerator
+metadata:
+  template: foundry-event-driven-agent-accelerator@0.1.0
+
+infra:
+  # Bicep by default. Switch to Terraform with: python scripts/select_iac.py terraform
+  # Bicep provisions two layers: `main`, then `egress`. Azure validates the egress allow-list before it creates
+  # anything, so the policy needs the API hostname as a value that `main` has already output.
+  # Layer hooks run from the layer's path; postprovision runs once, after the last layer.
+  layers:
+    - name: main
+      provider: bicep
+      path: infra/bicep
+    - name: egress
+      provider: bicep
+      path: infra/bicep/egress
+      dependsOn: [ main ]
+      hooks:
+        postprovision:
+          windows:
+            shell: pwsh
+            run: python ../../../scripts/hooks/postprovision.py
+            continueOnError: false
+            interactive: true
+          posix:
+            shell: sh
+            run: python3 ../../../scripts/hooks/postprovision.py
+            continueOnError: false
+            interactive: true
+
+services:
+  triage-agent:
+    host: azure.ai.agent
+    kind: hosted
+    language: python
+    # Must equal AGENT_NAME in src/agent/scenario.py and the AGENT_NAME azd env value (default claims-triage).
+    name: claims-triage
+    project: src/agent
+    # Memory snapshots: each new session restores the initialized process instead of re-running startup
+    # (docs/options.md). azd needs AZD_ALPHA_ENABLE_AGENTS_MEMORY_SNAPSHOT=true for this field.
+    enableMemorySnapshot: true
+    # Network egress: default deny, allow-list from infra (modules/egress.bicep, terraform main.tf). Foundry needs the
+    # policy's full ARM id and azd doesn't expand ${VAR} here, so the hooks write this gitignored file.
+    policies:
+      - $ref: .azure/egress-policy.json
+    hooks:
+      prepackage:
+        windows:
+          shell: pwsh
+          run: python ../../scripts/hooks/egress_policy.py --allow-missing
+        posix:
+          shell: sh
+          run: python3 ../../scripts/hooks/egress_policy.py --allow-missing
+    codeConfiguration:
+      runtime: python_3_13
+      entryPoint: main.py
+      dependencyResolution: remote_build
+    protocols:
+      - protocol: responses
+        version: 2.0.0
+    environmentVariables:
+      - name: MODEL_DEPLOYMENT_NAME
+        value: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+      - name: TRIAGE_API_URL
+        value: ${API_URL}
+      - name: GROUNDING_MODE
+        value: ${GROUNDING_MODE}
+      # foundry-iq: the agent calls the knowledge base through this Foundry Toolbox, falling back to KB_MCP_URL (direct).
+      - name: TOOLBOX_ENDPOINT
+        value: ${TOOLBOX_ENDPOINT}
+      - name: KB_MCP_URL
+        value: ${KB_MCP_URL}
+      - name: REMINDER_TOOLBOX_ENDPOINT
+        value: ${REMINDER_TOOLBOX_ENDPOINT}
+      - name: FOLLOW_UP_MINUTES
+        value: ${FOLLOW_UP_MINUTES}
+      - name: FOLLOW_UP_MAX_REQUESTS
+        value: ${FOLLOW_UP_MAX_REQUESTS}
+      # Optional egress test: invoking the agent with "egress-canary" GETs this URL (should be denied).
+      - name: EGRESS_CANARY_URL
+        value: ${EGRESS_CANARY_URL}
+      - name: PYTHONNOUSERSITE
+        value: "1"
+
+  rt-triage:
+    host: azure.ai.routine
+    uses:
+      - triage-agent
+    description: Triage one business record. Dispatched per event by the API dispatcher (Event Grid -> Service Bus -> :dispatch_async).
+    enabled: true
+    authorization:
+      identity: agent
+    triggers:
+      default:
+        # Real runs come from the API's :dispatch_async calls. Routines need a trigger and custom triggers only
+        # accept provider 'teams' today, so this is a far-future one-shot timer (docs/troubleshooting.md).
+        type: timer
+        at: "2099-12-31T00:00:00Z"
+    action:
+      type: invoke_agent_responses_api
+      agentName: claims-triage
+      input: '{"event": "noop", "claimId": "none"}'
+
+  api:
+    host: containerapp
+    language: python
+    project: src/api
+    docker:
+      path: Dockerfile
+      remoteBuild: true
+
+hooks:
+  preprovision:
+    windows:
+      shell: pwsh
+      run: python scripts/hooks/egress_policy.py --allow-missing
+    posix:
+      shell: sh
+      run: python3 scripts/hooks/egress_policy.py --allow-missing
+  predeploy:
+    windows:
+      shell: pwsh
+      run: python scripts/hooks/egress_policy.py
+    posix:
+      shell: sh
+      run: python3 scripts/hooks/egress_policy.py
+  postdeploy:
+    windows:
+      shell: pwsh
+      run: python scripts/hooks/postdeploy.py
+      continueOnError: false
+      interactive: true
+    posix:
+      shell: sh
+      run: python3 scripts/hooks/postdeploy.py
+      continueOnError: false
+      interactive: true

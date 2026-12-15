@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Architecture · Event-Driven Agent Accelerator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px "Segoe UI",Inter,system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--hdr);position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0;font-weight:700}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--link);text-decoration:none;font-size:13px;background:var(--tint)}
+  .pill:hover{background:var(--tint2)}
+  .sp{flex:1}
+  main{padding:24px 20px 36px;max-width:1680px;margin:0 auto}
+  h2{margin:0 0 6px;font-size:22px}
+  main p{margin:0 0 16px;color:var(--txt2);line-height:1.5}
+  main a{color:var(--link)}
+  figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 12px 32px var(--shadow)}
+  figure img{display:block;width:100%;height:auto}
+  figcaption{padding:14px 18px;border-top:1px solid var(--line);background:var(--panel)}
+  @media(max-width:700px){header{flex-wrap:wrap;position:static}.sp{display:none}main{padding:18px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Architecture · Event-Driven Agent Accelerator</h1>
+  <a class="pill" href="/">← Console</a>
+  <a class="pill" href="/audit">🔎 Audit</a>
+  <a class="pill" href="/health">📊 Health</a>
+  <span class="sp"></span>
+</header>
+<main>
+  <h2>L1 · Logical architecture</h2>
+  <p>The event backbone delivers pointer events, the agent proposes actions, and the system of record enforces the rules. Human reviewers handle high-stakes decisions.</p>
+  <figure>
+    <img src="/architecture.png" alt="L1 logical architecture showing intake and approvals, system-of-record enforcement, Event Grid and Service Bus, the Foundry runtime and grounding, and Azure Monitor.">
+    <figcaption>
+      <a href="/architecture.png">Open full-size diagram</a> ·
+      <a href="https://github.com/coreai-microsoft/foundry-event-driven-agent-accelerator/blob/main/docs/architecture.md">Architecture docs, including L0, L2, and dataflow</a>
+    </figcaption>
+  </figure>
+</main>
+</body>
+</html>

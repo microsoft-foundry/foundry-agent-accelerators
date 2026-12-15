@@ -1,0 +1,10 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI"}}}%%
+flowchart LR
+  classDef id fill:#F3EEFF,stroke:#7B5CD6,color:#2B1A66
+  classDef res fill:#F2F4F7,stroke:#8A94A6,color:#1F2937
+  MI1["API managed identity<br/>(also runs the dispatcher)"]:::id -- "EventGrid Data Sender" --> EGT["Event Grid topic"]:::res
+  MI1 -- "SB Data Receiver" --> SBQ["Service Bus queue"]:::res
+  MI1 -- "Azure AI User (project)" --> PRJ["Foundry project"]:::res
+  EGI["Event Grid topic identity"]:::id -- "SB Data Sender" --> SBQ
+  AID["Hosted agent identity (Entra)"]:::id -- "app roles: Read, Route,<br/>Tickets.Write, RequestApproval,<br/>AutoResolve (capped)" --> API3["Domain API"]:::res
+  USR["Approver (user)"]:::id -- "app role: Approve" --> API3

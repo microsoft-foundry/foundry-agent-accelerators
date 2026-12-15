@@ -1,0 +1,77 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Triage agent operations\nAgent runs, latency, tool calls and failures from the hosted agent's OpenTelemetry spans. Use the Foundry portal > Tracing for single-run drill-down."
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Agent runs per hour and p95 duration (ms)",
+        "query": "dependencies\n| where timestamp > ago(24h) and name startswith \"invoke_agent\"\n| summarize runs=count(), p95_ms=percentile(duration, 95), failures=countif(success == false) by bin(timestamp, 1h)\n| order by timestamp asc",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Tool calls by name: count, p95 and errors",
+        "query": "dependencies\n| where timestamp > ago(24h) and name startswith \"execute_tool\"\n| summarize calls=count(), p95_ms=percentile(duration, 95), errors=countif(success == false) by name\n| order by calls desc",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Retries on agent API tool calls",
+        "query": "dependencies\n| where timestamp > ago(24h) and tostring(customDimensions[\"gen_ai.operation.name\"]) == \"execute_tool\"\n| extend retries = toint(customDimensions[\"retries\"])\n| where isnotnull(retries)\n| summarize calls=count(), retried_calls=countif(retries > 0), retry_attempts=sum(retries), max_retries=max(retries) by tool=tostring(customDimensions[\"gen_ai.tool.name\"])\n| order by retry_attempts desc",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Model calls: tokens and latency",
+        "query": "dependencies\n| where timestamp > ago(24h) and name startswith \"chat\"\n| extend inTok=toint(customDimensions[\"gen_ai.usage.input_tokens\"]), outTok=toint(customDimensions[\"gen_ai.usage.output_tokens\"])\n| summarize calls=count(), input_tokens=sum(inTok), output_tokens=sum(outTok), p95_ms=percentile(duration, 95) by bin(timestamp, 1h)",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Rule rejections (API said no to the agent)",
+        "query": "dependencies\n| where timestamp > ago(24h) and tobool(customDimensions[\"triage.rule_rejected\"]) == true\n| summarize count() by name",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Exceptions",
+        "query": "exceptions\n| where timestamp > ago(24h)\n| summarize count() by cloud_RoleName, type, outerMessage\n| top 20 by count_",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    }
+  ]
+}

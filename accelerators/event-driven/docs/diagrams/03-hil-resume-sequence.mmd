@@ -1,0 +1,27 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI","actorBkg":"#E6F0FF","actorBorder":"#2F6FEB","noteBkgColor":"#FFF9DB","noteBorderColor":"#C9A400"}}}%%
+sequenceDiagram
+  autonumber
+  participant AG as LangGraph agent run
+  participant SoR as System of record API
+  participant U as Human approver (own Entra identity)
+  participant C as Local operator console
+  participant EG as Event Grid
+  participant SB as Service Bus
+  participant D as Dispatcher
+  participant RT as Routine
+  participant AG2 as New hosted-agent invocation
+
+  AG->>SoR: POST approval-request {proposal, rationale}
+  AG-->>AG: end graph run (no checkpoint)
+  SoR-->>C: show pending approval in local console
+  U->>C: approve / reject / reassign
+  C->>SoR: POST decision under approver identity
+  SoR->>SoR: verify Approve role, record decision
+  SoR->>EG: publish ApprovalDecided pointer event
+  EG->>SB: deliver event
+  SB->>D: receive with peek-lock
+  D->>RT: :dispatch_async {id, event, approvalId}
+  RT->>AG2: invoke separate stateless run
+  AG2->>SoR: GET item context + persisted decision
+  AG2->>SoR: deterministic approved route + ticket [Idempotency-Key]
+  Note over AG,AG2: Approval state lives in the API<br/>No LangGraph checkpoint or graph resume

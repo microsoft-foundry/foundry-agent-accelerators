@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" role="img" aria-label="How the triage agent works in five steps">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs>
+<rect x="20" y="20" width="196" height="300" rx="14" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+<path d="M20,29 V34 A14,14 0 0 1 34,20 H202 A14,14 0 0 1 216,34 V29 z" fill="#c2410c"/>
+<circle cx="54" cy="70" r="20" fill="#c2410c"/>
+<text x="54" y="78" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="38" y="132" font-size="21" font-weight="700" fill="#1f2328" text-anchor="start">Record arrives</text>
+<text x="38" y="168" font-size="19" font-weight="600" fill="#c2410c" text-anchor="start">Event Grid +</text>
+<text x="38" y="192" font-size="19" font-weight="600" fill="#c2410c" text-anchor="start">Service Bus</text>
+<line x1="38" y1="212" x2="198" y2="212" stroke="#d0d7de"/>
+<text x="38" y="244" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">A pointer event,</text>
+<text x="38" y="269" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">deduplicated</text>
+<text x="38" y="294" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">and durable.</text>
+<line x1="222" y1="170.0" x2="254" y2="170.0" stroke="#8c959f" stroke-width="3" marker-end="url(#a)"/>
+<rect x="262" y="20" width="196" height="300" rx="14" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+<path d="M262,29 V34 A14,14 0 0 1 276,20 H444 A14,14 0 0 1 458,34 V29 z" fill="#7c3aed"/>
+<circle cx="296" cy="70" r="20" fill="#7c3aed"/>
+<text x="296" y="78" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="280" y="132" font-size="21" font-weight="700" fill="#1f2328" text-anchor="start">Routine fires</text>
+<text x="280" y="168" font-size="19" font-weight="600" fill="#7c3aed" text-anchor="start">Foundry</text>
+<text x="280" y="192" font-size="19" font-weight="600" fill="#7c3aed" text-anchor="start">routine</text>
+<line x1="280" y1="212" x2="440" y2="212" stroke="#d0d7de"/>
+<text x="280" y="244" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">Dispatches the</text>
+<text x="280" y="269" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">agent, keeps</text>
+<text x="280" y="294" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">run history.</text>
+<line x1="464" y1="170.0" x2="496" y2="170.0" stroke="#8c959f" stroke-width="3" marker-end="url(#a)"/>
+<rect x="504" y="20" width="196" height="300" rx="14" fill="#eef4ff" stroke="#1d4ed8" stroke-width="2"/>
+<path d="M504,29 V34 A14,14 0 0 1 518,20 H686 A14,14 0 0 1 700,34 V29 z" fill="#1d4ed8"/>
+<circle cx="538" cy="70" r="20" fill="#1d4ed8"/>
+<text x="538" y="78" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="522" y="132" font-size="21" font-weight="700" fill="#1f2328" text-anchor="start">Agent proposes</text>
+<text x="522" y="168" font-size="19" font-weight="600" fill="#1d4ed8" text-anchor="start">Foundry</text>
+<text x="522" y="192" font-size="19" font-weight="600" fill="#1d4ed8" text-anchor="start">hosted agent</text>
+<line x1="522" y1="212" x2="682" y2="212" stroke="#d0d7de"/>
+<text x="522" y="244" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">Own Entra identity.</text>
+<text x="522" y="269" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">Cites your policy.</text>
+<text x="522" y="294" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">Suggests next step.</text>
+<line x1="706" y1="170.0" x2="738" y2="170.0" stroke="#8c959f" stroke-width="3" marker-end="url(#a)"/>
+<rect x="746" y="20" width="196" height="300" rx="14" fill="#eef4ff" stroke="#b91c1c" stroke-width="2"/>
+<path d="M746,29 V34 A14,14 0 0 1 760,20 H928 A14,14 0 0 1 942,34 V29 z" fill="#b91c1c"/>
+<circle cx="780" cy="70" r="20" fill="#b91c1c"/>
+<text x="780" y="78" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="764" y="132" font-size="21" font-weight="700" fill="#1f2328" text-anchor="start">API enforces</text>
+<text x="764" y="168" font-size="19" font-weight="600" fill="#b91c1c" text-anchor="start">System-of-record</text>
+<text x="764" y="192" font-size="19" font-weight="600" fill="#b91c1c" text-anchor="start">API</text>
+<line x1="764" y1="212" x2="924" y2="212" stroke="#d0d7de"/>
+<text x="764" y="244" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">Limits, kill switch,</text>
+<text x="764" y="269" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">audit. Rejects with</text>
+<text x="764" y="294" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">403 + reason.</text>
+<line x1="948" y1="170.0" x2="980" y2="170.0" stroke="#8c959f" stroke-width="3" marker-end="url(#a)"/>
+<rect x="988" y="20" width="196" height="300" rx="14" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+<path d="M988,29 V34 A14,14 0 0 1 1002,20 H1170 A14,14 0 0 1 1184,34 V29 z" fill="#15803d"/>
+<circle cx="1022" cy="70" r="20" fill="#15803d"/>
+<text x="1022" y="78" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="1006" y="132" font-size="21" font-weight="700" fill="#1f2328" text-anchor="start">Human approves</text>
+<text x="1006" y="168" font-size="19" font-weight="600" fill="#15803d" text-anchor="start">Approval</text>
+<text x="1006" y="192" font-size="19" font-weight="600" fill="#15803d" text-anchor="start">queue</text>
+<line x1="1006" y1="212" x2="1166" y2="212" stroke="#d0d7de"/>
+<text x="1006" y="244" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">Only adverse or</text>
+<text x="1006" y="269" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">high-value actions.</text>
+<text x="1006" y="294" font-size="18" font-weight="400" fill="#59636e" text-anchor="start">The rest flow on.</text>
+<rect x="20" y="344" width="1160" height="56" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="213.33333333333334" y="380" font-size="19" font-weight="600" fill="#1f2328" text-anchor="middle">Traced end to end in App Insights</text>
+<text x="600.0" y="380" font-size="19" font-weight="600" fill="#1f2328" text-anchor="middle">Offline and live evals</text>
+<line x1="406.6666666666667" y1="358" x2="406.6666666666667" y2="386" stroke="#d0d7de"/>
+<text x="986.6666666666667" y="380" font-size="19" font-weight="600" fill="#1f2328" text-anchor="middle">Deploy with Bicep or Terraform</text>
+<line x1="793.3333333333334" y1="358" x2="793.3333333333334" y2="386" stroke="#d0d7de"/>
+</svg>

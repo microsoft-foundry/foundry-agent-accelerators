@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">Earn autonomy. Keep control.</title>
+  <desc id="description">Five levels of delegated business authority, from shadow assessment to wider bounded scope. Handoff demonstrates level one. Agent-driven mode combines human approval for gated actions with bounded automatic resolution for eligible cases. Shadow mode is not implemented. Wider scope requires new policy and evaluation. Promotions are governance decisions, not automated runtime gates.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 8 4 0 8Z" fill="#7185a6"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #162842; }
+      .title { font-size: 49px; font-weight: 700; }
+      .subtitle { font-size: 23px; fill: #415574; }
+      .eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 1.4px; }
+      .level { font-size: 23px; font-weight: 700; fill: white; }
+      .name { font-size: 29px; font-weight: 700; }
+      .label { font-size: 14px; letter-spacing: 1.2px; font-weight: 700; fill: #496381; }
+      .body { font-size: 21px; fill: #344a66; }
+      .status { font-size: 17px; font-weight: 600; }
+      .small { font-size: 18px; fill: #415574; }
+      .bold { font-weight: 700; }
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#f4f7fc"/>
+  <rect width="1600" height="7" fill="#225fbe"/>
+  <text class="eyebrow" x="60" y="57" fill="#31568e">FOUNDRY EVENT-DRIVEN AGENT ACCELERATOR</text>
+  <text class="title" x="60" y="121">Earn autonomy. Keep control.</text>
+  <text class="subtitle" x="60" y="164">Delegate authority by business segment and action risk &#8212; not by how confident the model sounds.</text>
+
+  <text class="eyebrow" x="60" y="210" fill="#63748e">ADOPTION GUIDANCE</text>
+  <text class="eyebrow" x="360" y="210" fill="#246548">CAPABILITIES DEMONSTRATED TODAY</text>
+  <path d="M360 221H1240" stroke="#94b7a4" stroke-width="2"/>
+  <text class="eyebrow" x="1260" y="210" fill="#63748e">SCOPE EXTENSION</text>
+
+  <g aria-label="Level zero: Shadow">
+    <rect x="60" y="244" width="280" height="360" rx="18" fill="#edf0f5" stroke="#c6cedb" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <circle cx="99" cy="285" r="23" fill="#71819b"/>
+    <text class="level" x="99" y="293" text-anchor="middle">L0</text>
+    <text class="name" x="82" y="344">Shadow</text>
+    <text class="label" x="82" y="384">SYSTEM MAY</text>
+    <text class="body" x="82" y="414"><tspan x="82">Assess and draft</tspan><tspan x="82" dy="27">outside the live workflow.</tspan></text>
+    <text class="label" x="82" y="484">ACCOUNTABLE HUMAN</text>
+    <text class="body" x="82" y="514"><tspan x="82">Keeps all live</tspan><tspan x="82" dy="27">decision authority.</tspan></text>
+    <text class="status" x="82" y="580" fill="#596b85">Not implemented as a mode</text>
+  </g>
+  <g aria-label="Level one: Handoff">
+    <rect x="360" y="244" width="280" height="360" rx="18" fill="#edf8f1" stroke="#89baa0" stroke-width="1.5"/>
+    <circle cx="399" cy="285" r="23" fill="#27805b"/>
+    <text class="level" x="399" y="293" text-anchor="middle">L1</text>
+    <text class="name" x="382" y="344">Handoff</text>
+    <text class="label" x="382" y="384">SYSTEM MAY</text>
+    <text class="body" x="382" y="414"><tspan x="382">Route, create a ticket</tspan><tspan x="382" dy="27">and prepare a brief.</tspan></text>
+    <text class="label" x="382" y="484">ACCOUNTABLE HUMAN</text>
+    <text class="body" x="382" y="514"><tspan x="382">Owns the business</tspan><tspan x="382" dy="27">outcome in every case.</tspan></text>
+    <text class="status" x="382" y="580" fill="#246548">Implemented: handoff</text>
+  </g>
+  <g aria-label="Level two: Human approval">
+    <rect x="660" y="244" width="280" height="360" rx="18" fill="#ebf2ff" stroke="#9bb7e9" stroke-width="1.5"/>
+    <circle cx="699" cy="285" r="23" fill="#376dcc"/>
+    <text class="level" x="699" y="293" text-anchor="middle">L2</text>
+    <text class="name" x="682" y="344">Human approval</text>
+    <text class="label" x="682" y="384">SYSTEM MAY</text>
+    <text class="body" x="682" y="414"><tspan x="682">Propose an action;</tspan><tspan x="682" dy="27">wait for policy approval.</tspan></text>
+    <text class="label" x="682" y="484">ACCOUNTABLE HUMAN</text>
+    <text class="body" x="682" y="514"><tspan x="682">Approves or rejects</tspan><tspan x="682" dy="27">the gated action.</tspan></text>
+    <text class="status" x="682" y="580" fill="#31568e">Implemented: gated routes</text>
+  </g>
+  <g aria-label="Level three: Bounded autonomy">
+    <rect x="960" y="244" width="280" height="360" rx="18" fill="#eee8ff" stroke="#9672d8" stroke-width="2"/>
+    <circle cx="999" cy="285" r="23" fill="#7550c7"/>
+    <text class="level" x="999" y="293" text-anchor="middle">L3</text>
+    <text class="name" x="982" y="344" style="font-size:25px">Bounded autonomy</text>
+    <text class="label" x="982" y="384">SYSTEM MAY</text>
+    <text class="body" x="982" y="414"><tspan x="982">Auto-resolve favorable,</tspan><tspan x="982" dy="27">eligible cases within cap.</tspan></text>
+    <text class="label" x="982" y="484">ACCOUNTABLE HUMAN</text>
+    <text class="body" x="982" y="514"><tspan x="982">Sets authority and</tspan><tspan x="982" dy="27">handles exceptions.</tspan></text>
+    <text class="status" x="982" y="580" fill="#6440ac">Implemented: auto-resolve</text>
+  </g>
+  <g aria-label="Level four: Wider bounded scope">
+    <rect x="1260" y="244" width="280" height="360" rx="18" fill="#edf0f5" stroke="#c6cedb" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <circle cx="1299" cy="285" r="23" fill="#71819b"/>
+    <text class="level" x="1299" y="293" text-anchor="middle">L4</text>
+    <text class="name" x="1282" y="344">Wider scope</text>
+    <text class="label" x="1282" y="384">SYSTEM MAY</text>
+    <text class="body" x="1282" y="414"><tspan x="1282">Cover more segments</tspan><tspan x="1282" dy="27">or higher approved caps.</tspan></text>
+    <text class="label" x="1282" y="484">ACCOUNTABLE HUMAN</text>
+    <text class="body" x="1282" y="514"><tspan x="1282">Approves expanded scope;</tspan><tspan x="1282" dy="27">retains adverse decisions.</tspan></text>
+    <text class="status" x="1282" y="580" fill="#596b85">Requires policy + eval work</text>
+  </g>
+
+  <path d="M340 344H356 M640 344H656 M940 344H956 M1240 344H1256" fill="none" stroke="#7185a6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M676 617V628H1224V617" fill="none" stroke="#7550c7" stroke-width="2"/>
+  <text class="small" x="950" y="657" text-anchor="middle"><tspan class="bold">One agent_driven mode:</tspan> approval or auto-resolution depends on the case.</text>
+
+  <rect x="60" y="688" width="1480" height="86" rx="14" fill="#132d55"/>
+  <text x="84" y="722" font-size="21" font-weight="700" style="fill:#fff">THE API ENFORCES THE BOUNDARY AT EVERY IMPLEMENTED LEVEL.</text>
+  <text x="84" y="753" font-size="20" style="fill:#dce7fa">Agent proposes &#183; host submits &#183; API checks roles, policy, limits and approvals &#183; kill switch can stop agent actions</text>
+
+  <text class="small" x="60" y="811"><tspan class="bold">Promotion is a governance decision, not an automatic runtime gate.</tspan> Expand per segment using evals, reviewed outcomes and risk sign-off.</text>
+  <text class="small" x="60" y="843">L0&#8211;L4 are adoption levels, not five shipped settings. Demo: auto = agent_driven; property = handoff. QA sampling is not a completed review loop.</text>
+  <text class="small" x="60" y="875">Claims auto-resolution updates simulated case state; it does not issue a payment. More autonomy never removes API enforcement.</text>
+</svg>

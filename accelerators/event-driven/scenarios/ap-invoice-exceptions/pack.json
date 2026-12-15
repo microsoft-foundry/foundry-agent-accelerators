@@ -1,0 +1,40 @@
+{
+  "name": "ap-invoice-exceptions",
+  "title": "Accounts payable invoice exceptions",
+  "industry": "Cross-industry finance operations / accounts payable",
+  "agent_name": "ap-invoice",
+  "record_noun": "invoice",
+  "record_prefix": "INV",
+  "wire": {
+    "record_prefix": "INV",
+    "record_path": "/invoices",
+    "record_id_field": "invoiceId",
+    "record_context_key": "invoice",
+    "reference_path": "/vendors",
+    "reference_id_field": "vendor_id",
+    "reference_context_key": "vendor",
+    "submitter_field": "vendor_contact",
+    "details_field": "invoice",
+    "event_prefix": "Contoso.Finance.Invoices",
+    "event_source": "/contoso/finance/invoices",
+    "roles": {
+      "read": "Invoices.Read",
+      "submit": "Invoices.Submit",
+      "route": "Invoices.Route",
+      "ticket_write": "Invoices.Tickets.Write",
+      "request_approval": "Invoices.RequestApproval",
+      "auto_resolve": "Invoices.AutoApprove",
+      "approve": "Invoices.Approve",
+      "admin": "Invoices.Admin",
+      "read_personal": "Invoices.ReadPersonal"
+    }
+  },
+  "reference_entity": "Vendor master record (status, sanctions screening, bank account on file, pending bank changes, PO requirement)",
+  "routes": ["auto_resolve", "ap_clerk", "buyer_review", "duplicate_review", "controller_approval", "payment_security_review", "needs_info"],
+  "approval_routes": ["controller_approval", "payment_security_review"],
+  "public_categories": ["goods", "services"],
+  "public_close_outcomes": ["paid", "rejected", "held for vendor"],
+  "risk_signals": ["REMIT_ACCOUNT_MISMATCH", "BANK_CHANGE_UNVERIFIED"],
+  "optional_features": ["follow_up_diary", "brief_check"],
+  "status": "offline evals and API contract tests pass; selected live LangGraph scenarios verified with Foundry IQ via Toolbox; full live evaluation not run"
+}

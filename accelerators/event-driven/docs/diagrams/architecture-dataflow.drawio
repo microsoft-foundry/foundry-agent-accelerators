@@ -1,0 +1,281 @@
+<mxfile host="app.diagrams.net" modified="2026-04-17T00:00:00.000Z" agent="GitHub Copilot" version="24.7.17" type="device">
+  <diagram id="dataflow" name="End-to-End Dataflow">
+    <mxGraphModel dx="1600" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="880" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Background canvas -->
+        <mxCell id="bg" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1600" height="880" as="geometry" />
+        </mxCell>
+
+        <!-- Header -->
+        <mxCell id="title" value="Dataflow — End-to-End Event, Governance &amp; Recovery Lifecycle" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=20;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="25" y="16" width="960" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Numbered steps from record intake to audited decision (1–7), async human approval &amp; reminder loops (8–9), and resilience backstops (10)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="25" y="46" width="1200" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Invariant Pill -->
+        <mxCell id="inv_pill" value="Pointer events carry IDs only (zero PII) · All writes use Idempotency-Key" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#7DD3FC;strokeWidth=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#0369A1;" vertex="1" parent="1">
+          <mxGeometry x="1145" y="24" width="430" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- =================================================================== -->
+        <!-- BAND 1: Primary Event & Governance Flow (Steps 1-7)                 -->
+        <!-- =================================================================== -->
+        <mxCell id="band1" value="Primary Event &amp; Governance Flow (Steps 1–7)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#0078D4;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontFamily=Segoe UI;fontSize=13;fontStyle=1;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="25" y="82" width="1550" height="352" as="geometry" />
+        </mxCell>
+
+        <!-- Step 1 -->
+        <mxCell id="s1" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="45" y="122" width="340" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_num" value="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0078D4;strokeColor=none;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="55" y="131" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/app_services/App_Services.svg;" vertex="1" parent="1">
+          <mxGeometry x="54" y="166" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_lb" value="&lt;b&gt;Intake &amp; Persist Record&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Source system or Console submits &lt;code&gt;POST /claims&lt;/code&gt;.&lt;br&gt;API validates payload, writes record to Table Storage,&lt;br&gt;and returns &lt;code&gt;201 Created&lt;/code&gt; immediately.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="102" y="128" width="274" height="106" as="geometry" />
+        </mxCell>
+
+        <!-- Step 2 -->
+        <mxCell id="s2" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5EEAD4;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="435" y="122" width="340" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_num" value="2" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0F766E;strokeColor=none;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="445" y="131" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Event_Grid_Topics.svg;" vertex="1" parent="1">
+          <mxGeometry x="444" y="166" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_lb" value="&lt;b&gt;Publish Pointer CloudEvent&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;API publishes &lt;code&gt;{record_id, type}&lt;/code&gt; to Event Grid&lt;br&gt;via Managed Identity. No record body or PII ever&lt;br&gt;leaves the system of record on the event bus.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="492" y="128" width="274" height="106" as="geometry" />
+        </mxCell>
+
+        <!-- Step 3 -->
+        <mxCell id="s3" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5EEAD4;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="825" y="122" width="340" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_num" value="3" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0F766E;strokeColor=none;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="835" y="131" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Service_Bus.svg;" vertex="1" parent="1">
+          <mxGeometry x="834" y="166" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_lb" value="&lt;b&gt;Durable Queue Buffering&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Event Grid delivers to Service Bus &lt;code&gt;triage-events&lt;/code&gt;&lt;br&gt;using System-Assigned MI. 10m duplicate detection,&lt;br&gt;2m message lock, up to 5 delivery attempts.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="882" y="128" width="274" height="106" as="geometry" />
+        </mxCell>
+
+        <!-- Step 4 -->
+        <mxCell id="s4" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="1215" y="122" width="340" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_num" value="4" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0078D4;strokeColor=none;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1225" y="131" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/other/Worker_Container_App.svg;" vertex="1" parent="1">
+          <mxGeometry x="1224" y="166" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_lb" value="&lt;b&gt;Lease &amp; Routine Dispatch&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;In-process Dispatcher acquires per-record lease,&lt;br&gt;enforces concurrency &amp;amp; 429 cooldown, and invokes&lt;br&gt;Foundry Routine &lt;code&gt;rt-triage :dispatch_async&lt;/code&gt;.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1272" y="128" width="274" height="106" as="geometry" />
+        </mxCell>
+
+        <!-- Step 5 -->
+        <mxCell id="s5" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C4B5FD;strokeWidth=1.6;" vertex="1" parent="1">
+          <mxGeometry x="45" y="286" width="470" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_num" value="5" style="ellipse;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=none;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="55" y="295" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Agent_Service.svg;" vertex="1" parent="1">
+          <mxGeometry x="54" y="334" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_lb" value="&lt;b&gt;Context Fetch &amp; Bounded Reasoning (Hosted Agent)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;• Authenticates with Entra Agent Identity (&lt;code&gt;agent&lt;/code&gt; role) and calls &lt;code&gt;GET /context&lt;/code&gt;.&lt;br&gt;• LangGraph loop runs read-only tools (&lt;code&gt;inspect_related_history&lt;/code&gt;, &lt;code&gt;search_policy&lt;/code&gt;).&lt;br&gt;• Grounded on Bundled BM25 corpus or Foundry IQ MCP; treats record text as data.&lt;br&gt;• Returns structured JSON route + retrieved section citations (&lt;code&gt;gpt-4.1-mini&lt;/code&gt;).&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="104" y="292" width="402" height="116" as="geometry" />
+        </mxCell>
+
+        <!-- Step 6 -->
+        <mxCell id="s6" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="565" y="286" width="470" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_num" value="6" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0078D4;strokeColor=none;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="575" y="295" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Policy.svg;" vertex="1" parent="1">
+          <mxGeometry x="574" y="334" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_lb" value="&lt;b&gt;Idempotent Action &amp; Server-Side Enforcement&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;• Agent host submits route action with &lt;code&gt;Idempotency-Key (record, action, ver)&lt;/code&gt;.&lt;br&gt;• API enforces &lt;code&gt;rules.py&lt;/code&gt;: deterministic flags, dollar/risk limits &amp;amp; autonomy mode.&lt;br&gt;• Routes in &lt;code&gt;APPROVAL_ROUTES&lt;/code&gt; are redirected to human approval (agent never denies).&lt;br&gt;• Kill switch (&lt;code&gt;AUTONOMY_MODE=paused&lt;/code&gt;) halts autonomous writes safely.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="624" y="292" width="402" height="116" as="geometry" />
+        </mxCell>
+
+        <!-- Step 7 -->
+        <mxCell id="s7" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.6;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="286" width="470" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="s7_num" value="7" style="ellipse;whiteSpace=wrap;html=1;fillColor=#475569;strokeColor=none;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1095" y="295" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s7_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Application_Insights.svg;" vertex="1" parent="1">
+          <mxGeometry x="1094" y="334" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s7_lb" value="&lt;b&gt;Audit Record &amp; End-to-End Telemetry&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;• &lt;code&gt;POST /decision&lt;/code&gt; stores proposed route, enforced outcome, grounded/ungrounded&lt;br&gt;&amp;nbsp;&amp;nbsp;citations, rule flags, and version history in Table Storage.&lt;br&gt;• OpenTelemetry spans, model latency, and custom metrics stream to App Insights,&lt;br&gt;&amp;nbsp;&amp;nbsp;Log Analytics, and the Azure Monitor Operations Workbook.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1144" y="292" width="402" height="116" as="geometry" />
+        </mxCell>
+
+        <!-- Band 1 Connectors -->
+        <mxCell id="e12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0F766E;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0F766E;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0078D4;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e45" value="Routine invokes Hosted Agent" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6D28D9;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=10;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#F8FAFC;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="s4" target="s5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1385" y="263" />
+              <mxPoint x="280" y="263" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e56" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0078D4;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s5" target="s6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e67" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s6" target="s7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- =================================================================== -->
+        <!-- BAND 2: Async Human & Follow-up Loops (Steps 8-9)                   -->
+        <!-- =================================================================== -->
+        <!-- Step 8 Container: Human Approval Loop -->
+        <mxCell id="band2_l" value="Step 8 — Human Approval Loop (High-Stakes / Adverse Routes)" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontFamily=Segoe UI;fontSize=12.5;fontStyle=1;fontColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="25" y="456" width="845" height="192" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s8a" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FCD34D;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="45" y="498" width="245" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s8a_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Table.svg;" vertex="1" parent="1">
+          <mxGeometry x="57" y="544" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="s8a_lb" value="&lt;b&gt;8a. Pending Approval&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Routes in &lt;code&gt;APPROVAL_ROUTES&lt;/code&gt;&lt;br&gt;(or above autonomy limit)&lt;br&gt;pause in Table Storage.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="103" y="506" width="178" height="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s8b" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FCD34D;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="325" y="498" width="245" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s8b_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/identity/Users.svg;" vertex="1" parent="1">
+          <mxGeometry x="337" y="544" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="s8b_lb" value="&lt;b&gt;8b. Human Review&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Approver inspects citations&lt;br&gt;in Console and approves or&lt;br&gt;rejects (&lt;code&gt;admin&lt;/code&gt; Entra role).&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="383" y="506" width="178" height="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s8c" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FCD34D;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="605" y="498" width="245" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s8c_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Event_Grid_Topics.svg;" vertex="1" parent="1">
+          <mxGeometry x="617" y="544" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="s8c_lb" value="&lt;b&gt;8c. Stateless Apply Run&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;&lt;code&gt;ApprovalDecided&lt;/code&gt; pointer&lt;br&gt;event triggers a fresh run&lt;br&gt;to apply the final decision.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="663" y="506" width="178" height="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e8ab" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s8a" target="s8b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8bc" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s8b" target="s8c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Step 9 Container: Follow-up Diary Reminder Loop -->
+        <mxCell id="band2_r" value="Step 9 — Follow-up Diary Reminder Loop (needs_info)" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontFamily=Segoe UI;fontSize=12.5;fontStyle=1;fontColor=#5B21B6;" vertex="1" parent="1">
+          <mxGeometry x="890" y="456" width="685" height="192" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s9a" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C4B5FD;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="910" y="498" width="305" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s9a_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Scheduler.svg;" vertex="1" parent="1">
+          <mxGeometry x="922" y="544" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="s9a_lb" value="&lt;b&gt;9a. Schedule One-Time Reminder&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;When evidence is missing (&lt;code&gt;needs_info&lt;/code&gt;),&lt;br&gt;hosted agent calls Reminder Toolbox&lt;br&gt;(forwarding &lt;code&gt;x-agent-foundry-call-id&lt;/code&gt;).&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="968" y="506" width="238" height="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s9b" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C4B5FD;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="498" width="305" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s9b_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Agent_Service.svg;" vertex="1" parent="1">
+          <mxGeometry x="1262" y="544" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="s9b_lb" value="&lt;b&gt;9b. Reload &amp; Re-Triage on Fire&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Reminder fires with pointer payload;&lt;br&gt;agent fetches fresh record state and&lt;br&gt;re-runs Step 5–7 or escalates.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1308" y="506" width="238" height="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e9ab" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7C3AED;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s9a" target="s9b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- =================================================================== -->
+        <!-- BAND 3: Resilience & Recovery Backstops (Step 10)                   -->
+        <!-- =================================================================== -->
+        <mxCell id="band3" value="Step 10 — Resilience, Dead-Letter &amp; SLA Recovery Backstops (Zero Silent Drops)" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#FFF1F2;strokeColor=#DC2626;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontFamily=Segoe UI;fontSize=12.5;fontStyle=1;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="25" y="668" width="1550" height="186" as="geometry" />
+        </mxCell>
+
+        <!-- 10a: Event Grid DLQ -->
+        <mxCell id="s10a" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FCA5A5;strokeWidth=1.5;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="45" y="708" width="480" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="s10a_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Blob_Block.svg;" vertex="1" parent="1">
+          <mxGeometry x="58" y="751" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s10a_lb" value="&lt;b&gt;10a. Pre-Queue Failure → Event Grid Blob DLQ&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;If Service Bus is unreachable after 30 retries / 24h TTL, Event Grid&lt;br&gt;writes undelivered CloudEvents to &lt;code&gt;stdlq* / eventgrid-deadletters&lt;/code&gt;.&lt;br&gt;Azure Monitor metric alert fires immediately on count &amp;gt; 0.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="108" y="716" width="406" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- 10b: Service Bus DLQ -->
+        <mxCell id="s10b" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FCA5A5;strokeWidth=1.5;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="708" width="480" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="s10b_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Service_Bus.svg;" vertex="1" parent="1">
+          <mxGeometry x="573" y="751" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s10b_lb" value="&lt;b&gt;10b. Post-Queue Failure → Service Bus DLQ&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Malformed messages or repeated dispatch errors exceeding&lt;br&gt;&lt;code&gt;maxDeliveryCount=5&lt;/code&gt; move to the Service Bus Dead-Letter Queue.&lt;br&gt;Operator inspects &amp;amp; replays; metric alert fires on DLQ &amp;gt; 0.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="623" y="716" width="406" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- 10c: SLA Sweeper -->
+        <mxCell id="s10c" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FCA5A5;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="1075" y="708" width="480" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="s10c_ic" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Alerts.svg;" vertex="1" parent="1">
+          <mxGeometry x="1088" y="751" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s10c_lb" value="&lt;b&gt;10c. Stalled or Overdue Record → SLA Sweeper&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;In-process SLA Sweeper periodically scans Table Storage for records&lt;br&gt;without a decision past threshold and escalates to &lt;code&gt;human_triage&lt;/code&gt;.&lt;br&gt;Guarantees bounded recovery even if agent or messaging stalls.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1138" y="716" width="406" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- Subtle vertical connectors from Band 1 to Band 2 -->
+        <mxCell id="e_b1_b2l" value="Approval required" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#B45309;labelBackgroundColor=#FFFFFF;exitX=0.35;exitY=1;entryX=0.73;entryY=0;" edge="1" parent="1" source="s6" target="band2_l">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_b1_b2r" value="needs_info" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7C3AED;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;exitX=0.8;exitY=1;entryX=0.14;entryY=0;" edge="1" parent="1" source="s6" target="band2_r">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

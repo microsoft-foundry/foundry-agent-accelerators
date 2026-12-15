@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__ · __Record__ audit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+  header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--hdr);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:600} .sub{color:var(--mute);font-size:12px} .grow{flex:1}
+  a{color:var(--link)} button,select,input{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font:inherit}
+  button{cursor:pointer} button:hover{border-color:var(--acc)} input{width:260px} #claims{width:290px;max-width:100%}
+  main{padding:14px 18px;max-width:1700px;margin:0 auto}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 10px;display:flex;gap:8px;align-items:center}
+  .pill{padding:2px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap;display:inline-block}
+  .pill.ok{border-color:var(--ok-line);color:var(--ok-fg)} .pill.bad{border-color:var(--bad-line);color:var(--bad-fg)} .pill.warn{border-color:var(--warn-line);color:var(--warn-fg)} .pill.vio{border-color:var(--vio-line);color:var(--tag-v-fg)}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:var(--tag);margin:2px 4px 2px 0}
+  .tag.r{background:var(--tag-r-bg);color:var(--tag-r-fg)} .tag.g{background:var(--tag-g-bg);color:var(--tag-g-fg)} .tag.y{background:var(--tag-y-bg);color:var(--tag-y-fg)} .tag.v{background:var(--tag-v-bg);color:var(--tag-v-fg)} .tag.c{background:var(--tag-c-bg);color:var(--tag-c-fg)}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px} @media(max-width:1200px){.grid{grid-template-columns:1fr}}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px} .kv>div:nth-child(odd){color:var(--mute);white-space:nowrap}
+  .big{font-size:20px;font-weight:600;margin:0 0 4px} .mute{color:var(--mute)} .mono{font-family:Cascadia Mono,Consolas,monospace;font-size:12px}
+  .id-mask{position:relative;display:inline-block;white-space:nowrap;color:var(--mute);font-family:Cascadia Mono,Consolas,monospace;cursor:help}
+  .id-mask:after{content:attr(data-identifier);display:none;position:absolute;z-index:20;left:0;top:-3px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--code);color:var(--txt);box-shadow:0 4px 12px var(--shadow)}
+  .id-mask:hover:after,.id-mask:focus:after{display:block}
+  /* stage flow */
+  .flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:4px 2px 8px}
+  .stage{min-width:150px;flex:1;position:relative;background:var(--panel2);border:1px solid var(--line);padding:10px 12px 10px 22px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);margin-right:-8px;transition:background .15s}
+  .stage:last-child{margin-right:0}
+  .stage:first-child{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);padding-left:14px}
+  .stage:hover{background:var(--hover)} .stage.on{background:var(--sel2)} .stage .n{font-weight:600;font-size:13px} .stage .d{font-size:11.5px;color:var(--mute)}
+  .stage .bar{position:absolute;left:0;right:0;bottom:0;height:3px} .stage.s-agent .bar{background:var(--vio)} .stage.s-human .bar{background:var(--warn)} .stage.s-sys .bar{background:var(--acc)} .stage.s-bad .bar{background:var(--bad)} .stage.s-ok .bar{background:var(--ok)}
+  .gap{font-size:10.5px;color:var(--mute);text-align:center}
+  /* waterfall */
+  .wf{display:grid;grid-template-columns:minmax(320px,38%) 1fr;font-size:12.5px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .wf .hd{background:var(--raised);color:var(--mute);font-size:11px;padding:6px 8px;border-bottom:1px solid var(--line);position:relative;height:28px}
+  .wf .axis span{position:absolute;top:6px;transform:translateX(-50%);font-variant-numeric:tabular-nums} .wf .axis span:first-child{transform:none} .wf .axis span:last-child{transform:translateX(-100%);white-space:nowrap}
+  .wf .nm,.wf .tm{padding:5px 8px;border-bottom:1px solid var(--line2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:30px}
+  .wf .tm{position:relative} .wf .row-on{background:var(--sel)}
+  .wf .nm:hover,.wf .tm:hover{background:var(--hover)}
+  .wf .b{position:absolute;top:8px;height:14px;border-radius:3px;min-width:2px}
+  .wf .b span{position:absolute;left:calc(100% + 6px);top:-2px;color:var(--mute);font-size:11px;white-space:nowrap}
+  .k-agent{background:var(--vio)} .k-llm{background:var(--cy)} .k-retrieval{background:var(--gr)} .k-tool{background:var(--acc)} .k-server{background:var(--server)} .k-err{background:var(--bad)!important} .k-rej{background:var(--warn)!important}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .gridlines{position:absolute;inset:0;pointer-events:none} .gridlines i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+  /* detail */
+  .split{display:grid;grid-template-columns:1fr 520px;gap:14px} @media(max-width:1300px){.split{grid-template-columns:1fr}}
+  .detail{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}
+  .tabs{display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap} .tabs button{padding:4px 10px;font-size:12.5px} .tabs button.on{border-color:var(--acc);background:var(--sel)}
+  pre{white-space:pre-wrap;word-break:break-word;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:11.8px;margin:6px 0;max-height:520px;overflow:auto}
+  .js-k{color:var(--link)} .js-s{color:var(--tag-g-fg)} .js-n{color:var(--warn-fg)} .js-b{color:var(--tag-v-fg)} .js-z{color:var(--mute)}
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0} summary{cursor:pointer;font-weight:600;font-size:12.5px}
+  .cite{border-left:3px solid var(--gr);padding:6px 10px;margin:6px 0;background:var(--cite-bg);border-radius:0 6px 6px 0;font-size:12.5px}
+  .cite.unused{border-left-color:var(--cite-unused-line);background:var(--cite-unused-bg);opacity:.8}
+  .who{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex:none}
+  .av.agent{background:var(--tag-v-bg)} .av.human{background:var(--tag-y-bg)} .av.sys{background:var(--sel)}
+  .tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+  .tl .e{position:relative;margin-bottom:7px;font-size:12.5px} .tl .e:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+  .tl .e.agent:before{background:var(--vio)} .tl .e.human:before{background:var(--warn)} .tl .e.rej:before{background:var(--bad)}
+  .empty{color:var(--mute);font-size:12.5px;padding:14px;text-align:center}
+  .verdict{display:flex;gap:10px;align-items:center;padding:10px;border-radius:8px;margin:6px 0;font-size:13px}
+  .verdict.ok{background:var(--ok-bg);border:1px solid var(--ok-line)} .verdict.bad{background:var(--bad-bg);border:1px solid var(--bad-line)}
+  @media print{header button,header input,header select,.tabs{display:none} body{background:#fff;color:#000} .panel{border-color:#999;background:#fff} pre{max-height:none}}
+.dl-ico{vertical-align:-2px;margin-right:5px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🔎 __Record__ audit</h1><div class="sub">Who did what, when, on whose authority, and based on what evidence</div></div>
+  <div class="grow"></div>
+  <select id="claims" aria-label="Recent __records__"><option value="">Recent __records__…</option></select>
+  <input id="pick" aria-label="__Record__ id" placeholder="__Record__ id">
+  <button id="go">Open</button>
+  <button id="export" title="Download the full evidence pack as JSON"><svg class="dl-ico" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Evidence pack</button>
+  <button onclick="window.print()">🖨 Print</button>
+  <a href="/">← Console</a> <a href="/health">📊 Health</a>
+</header>
+<main id="main"><div class="panel empty">Choose one of the __records__ above to audit. __Records__ triaged by agent v3+ include a full trace.</div></main>
+<script>
+const PACK=window.PACK||{},NOUN=PACK.record_noun||"record",NOUNS=PACK.record_noun_plural||NOUN+"s",cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), sid=s=>/^[A-Za-z0-9_-]{1,64}$/.test(String(s??""))?String(s):"";
+const money=n=>n==null?"—":"$"+Number(n).toLocaleString();
+const ID_PATTERN=/\b(?:caresp_[A-Z0-9]{20,}|(?:ai|appi|proj|tb|rg|ca)-[A-Z0-9][A-Z0-9-]{4,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{32,64}|[0-9a-f]{16})\b/gi;
+function maskIdentifiers(root){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walker.nextNode()){const n=walker.currentNode;ID_PATTERN.lastIndex=0;if(ID_PATTERN.test(n.nodeValue))nodes.push(n)}
+  for(const n of nodes){const value=n.nodeValue,rx=new RegExp(ID_PATTERN.source,ID_PATTERN.flags),fragment=document.createDocumentFragment();let end=0;
+    for(const m of value.matchAll(rx)){fragment.append(document.createTextNode(value.slice(end,m.index)));const span=document.createElement("span");
+      span.className="id-mask";span.dataset.identifier=m[0];span.tabIndex=0;span.setAttribute("aria-label","Azure or Foundry identifier masked; hover or focus to reveal");
+      span.textContent="••••••";fragment.append(span);end=m.index+m[0].length}
+    fragment.append(document.createTextNode(value.slice(end)));n.replaceWith(fragment)}
+}
+// Core routes only; the pack's queue labels are loaded from /api/admin/config.
+const ROUTES={auto_resolve:"Auto-resolve",needs_info:"Needs Info",supervisor_review:"Supervisor Review"};
+const KIND={agent:"Agent run",llm:"Model call",retrieval:"Knowledge retrieval",tool:"Tool call",server:"System of record"};
+let A=null, sel={stage:null,trace:null,span:null,tab:"overview"};
+
+async function j(url){const r=await fetch(url);const t=await r.text();if(!r.ok)throw new Error(r.status+" "+t.slice(0,300));return JSON.parse(t)}
+function fmtTs(ts){return ts?new Date(ts).toLocaleString(undefined,{hour12:false}):"—"}
+const HIDDEN='<span class="tag">hidden · needs the personal-details permission</span>';
+function hms(ts){return ts?new Date(ts).toLocaleTimeString(undefined,{hour12:false}):""}
+function dur(ms){return ms==null?"—":ms<1000?ms+" ms":(ms/1000).toFixed(ms<10000?2:1)+" s"}
+function json(v){if(v==null)return'<span class="js-z">null</span>';const s=typeof v==="string"?v:JSON.stringify(v,null,2);
+  return esc(s).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\b\d+(?:\.\d+)?\b)/g,(m,str,colon,b,z,n)=>str?(colon?`<span class="js-k">${str}</span>${colon}`:`<span class="js-s">${str}</span>`):b?`<span class="js-b">${b}</span>`:z?`<span class="js-z">${z}</span>`:`<span class="js-n">${n}</span>`)}
+function actorClass(a,k){if(k==="agent")return"agent";if(k==="user")return"human";if(k==="system"||k==="service")return"sys";a=a||"";return a.includes("agent")?"agent":/operator|user|human/.test(a)?"human":"sys"}
+
+function selectClaim(id){const list=$("#claims");list.value=id;if(list.selectedIndex<0)list.value=""}
+const kind=(c,sep)=>[c.lob,c.loss?.peril].filter((v,i,a)=>v&&a.indexOf(v)===i).join(sep);
+async function loadList(){try{j("/api/admin/config").then(c=>Object.assign(ROUTES,c.queues||{})).catch(()=>{});const cs=await j("/api/claims");$("#claims").innerHTML=`<option value="">Recent ${esc(NOUNS)}…</option>`+cs.slice(0,400).map(c=>`<option value="${esc(c.id)}">${esc(c.id)} · ${esc(c.status)} · ${esc(kind(c," "))} ${money(c.loss?.estimate_amount)} · ${esc(c.scenario||"")}</option>`).join("");selectClaim($("#pick").value)}catch(e){$("#claims").innerHTML='<option value="">Recent claims unavailable</option>';$("#claims").disabled=true;$("#claims").title=e.message}}
+async function openRecord(id){id=sid((id||"").trim().toUpperCase());if(!id)return;history.replaceState(null,"","/audit?record="+encodeURIComponent(id));$("#pick").value=id;$("#pick").title="";selectClaim(id);
+  $("#main").innerHTML='<div class="panel empty">Loading audit record…</div>';
+  try{A=await j(`/api/claims/${encodeURIComponent(id)}/audit`)}catch(e){$("#main").innerHTML=`<div class="panel empty">${esc(e.message)}</div>`;return}
+  A.traces=groupTraces(A.spans);A.stages=buildStages(A);sel={stage:null,trace:null,span:null,tab:"overview"};
+  const firstRun=A.stages.find(s=>s.trace);if(firstRun){sel.stage=firstRun.key;sel.trace=firstRun.trace;sel.span=A.traces[firstRun.trace]?.[0]?.span_id}
+  render();loadNative(id)}
+const VERDICT={verified:["ok","✓ Native span in App Insights · evidence hash verified"],native_only:["ok","✓ Native span in App Insights (pre-hash agent version)"],
+  metadata_only:["ok","✓ Native span in App Insights · evidence content restricted"],
+  pending_ingestion:["warn","… Native span not in App Insights yet (ingestion lag ~2–5 min)"],sor_record:["","LOB API enforcement record (system of record)"],
+  evidence_only:["","Evidence copy of a model call · native chat span comes from LangGraph auto-tracing"],
+  hash_mismatch:["bad","✗ Evidence hash does not match the native span"],evidence_altered:["bad","✗ Evidence payload altered since capture"]};
+async function loadNative(id){try{const n=await j(`/demo/native-trace/${id}`);if(!A||A.claim?.id&&A.claim.id!==id)return;A.native=n;
+  for(const s of A.spans||[]){const v=n.spans[`${s.trace_id}:${s.span_id}`];if(!v)continue;s._verdict=v.verdict;s._native=v.native;
+    if(v.native){s.start_ms=v.native.start_ms;s.duration_ms=v.native.duration_ms;s.end_ms=s.start_ms+s.duration_ms}}
+  render()}catch(e){A.native={error:e.message};render()}}
+function nativeBanner(spans){if(!A.native)return'<div class="mute" style="font-size:11.5px;margin-bottom:6px">Checking Foundry tracing (App Insights)…</div>';
+  if(A.native.error)return`<div class="mute" style="font-size:11.5px;margin-bottom:6px">App Insights unavailable: ${esc(A.native.error.slice(0,120))} · timings from evidence copy</div>`;
+  const nat=spans.filter(x=>x._native).length,ver=spans.filter(x=>x._verdict==="verified").length,bad=spans.filter(x=>/mismatch|altered/.test(x._verdict||"")).length;
+  const evidence=spans.every(x=>x.content_hidden)?"payload verification requires personal-details access":`${ver} evidence hashes verified`;
+  return`<div style="font-size:11.5px;margin-bottom:6px"><span class="pill ${bad?"bad":"ok"}">Source: Foundry tracing</span> <span class="mute">${nat}/${spans.length} spans native (timing from App Insights) · ${evidence}${bad?` · <b>${bad} failed</b>`:""}</span></div>`}
+
+function groupTraces(spans){const t={};for(const s of spans||[])(t[s.trace_id]=t[s.trace_id]||[]).push(s);
+  for(const k in t){const list=t[k],byId=Object.fromEntries(list.map(s=>[s.span_id,s]));
+    list.forEach(s=>{let d=0,p=s.parent_span_id;while(p&&byId[p]&&d<10){d++;p=byId[p].parent_span_id}s._depth=d});
+    // depth-first order so children follow parents
+    const kids={};list.forEach(s=>{const p=byId[s.parent_span_id]?s.parent_span_id:"_root";(kids[p]=kids[p]||[]).push(s)});
+    Object.values(kids).forEach(a=>a.sort((x,y)=>x.start_ms-y.start_ms||y.end_ms-x.end_ms));
+    const out=[];const walk=p=>(kids[p]||[]).forEach(s=>{out.push(s);walk(s.span_id)});walk("_root");t[k]=out}
+  return t}
+
+function buildStages(A){const ev=A.events||[],st=[];const runs=[];let cur=null;
+  const add=(key,name,cls,items,extra={})=>{if(items.length)st.push({key,name,cls,items,start:items[0].ts,end:items[items.length-1].ts,...extra})};
+  add("intake","Intake","s-sys",ev.filter(e=>["submitted","event_published","event_republished"].includes(e.kind)&&!(e.detail?.type||"").includes("Approval")).slice(0,3));
+  const disp=ev.filter(e=>["dispatched","dispatch_failed","held_by_kill_switch","duplicate_event_ignored","released"].includes(e.kind));
+  add("dispatch","Event → Routine","s-sys",disp.filter(e=>e.detail?.kind!=="approval_decided"),{});
+  for(const e of ev){if(e.kind==="agent_started"){cur={items:[e],trace:e.detail?.trace_id,event:e.detail?.event};runs.push(cur)}
+    else if(cur&&e.actor&&(e.actor.includes("agent")||e.kind==="rejected_by_api"||e.actor.endsWith("-api"))&&!["event_published","dispatched"].includes(e.kind)){cur.items.push(e);if(e.kind==="decision_recorded")cur=null}}
+  const spanTraces=Object.keys(A.traces);
+  runs.forEach((r,i)=>{if(!r.trace){const t0=new Date(r.items[0].ts).getTime();r.trace=spanTraces.find(t=>Math.abs(A.traces[t][0].start_ms-t0)<15000)}
+    const resume=r.event==="approval_decided";if(resume){add("human","Human decision","s-human",ev.filter(e=>e.kind==="approval_decided"||(e.kind==="event_published"&&(e.detail?.type||"").includes("Approval"))))}
+    const rej=r.items.some(e=>e.kind==="rejected_by_api"||e.kind==="agent_error");
+    add("run"+i,resume?"Agent resume":"Agent triage",rej?"s-bad":"s-agent",r.items,{trace:r.trace})});
+  const appr=ev.filter(e=>e.kind==="approval_requested");if(appr.length&&!st.find(s=>s.key==="human"))add("human","Awaiting human","s-human",appr);
+  add("outcome","Outcome","s-ok",ev.filter(e=>["auto_resolved","closed","qa_sampled","qa_reviewed","ticket_feedback","sla_sweeper_to_human"].includes(e.kind)));
+  return st.sort((a,b)=>new Date(a.start)-new Date(b.start))}
+
+function decisionOf(A){const ds=A.claim.decisions||[];return{first:ds.filter(d=>d.event==="submitted").slice(-1)[0],resume:ds.filter(d=>d.event==="approval_decided").slice(-1)[0]}}
+
+function render(){const c=A.claim,{first:d,resume:r}=decisionOf(A),t=c.timings||{};const ap=A.approvals||[];
+  const principals={};(A.events||[]).forEach(e=>{const k=e.actor||"?";principals[k]=principals[k]||{name:k,kinds:new Set(),n:0};const p=principals[k];p.kind=e.actor_kind||p.kind;p.oid=e.actor_oid||p.oid;p.roles=e.actor_roles||p.roles;p.kinds.add(e.kind);p.n++});
+  (A.spans||[]).forEach(s=>{const a=s.attributes||{};if(a["enduser.name"]){const k=a["enduser.name"];principals[k]=principals[k]||{name:k,kinds:new Set(),n:0};principals[k].oid=a["enduser.id"];principals[k].roles=a["enduser.roles"];principals[k].kind=a["enduser.kind"]}});
+  const final=r?.route||d?.route||c.triage?.route;const authorizedBy=c.resolution?.closed_by?`${esc(c.resolution.closed_by)} <span class="tag y">human decision: ${esc(c.resolution.outcome)}${c.resolution.note?" — "+esc(c.resolution.note):""}</span>`:c.status==="auto_resolved"?`${esc(c.resolution?.by)} <span class="tag v">delegated authority ≤ auto limit, enforced by the LOB API</span>`:
+    ap.find(a=>a.decided_by)?`${esc(ap.find(a=>a.decided_by).decided_by)} <span class="tag y">human approval ${esc(ap.find(a=>a.decided_by).id)}</span>`:c.triage?.routed_by?`${esc(c.triage.routed_by)} <span class="tag">routing only — no payment authority used</span>`:"—";
+  const cites=d?.policy_citations||[];const retrieved=d?.retrieved_sections||[];
+  $("#main").innerHTML=`
+  ${c.personal_details_hidden?'<div class="panel mute">Personal notes and free-text content are hidden for this account.</div>':""}
+  <div class="grid">
+    <div class="panel"><h2>Case summary</h2>
+      <div class="big">${sid(c.id)} <span class="pill ${c.status==="auto_resolved"?"ok":["awaiting_approval","human_triage"].includes(c.status)?"warn":""}">${esc(c.status)}</span> <span class="pill">${esc(c.mode)}</span></div>
+      <div class="kv"><div>${esc(PACK.submitter_label||"Submitter")}</div><div>${c.personal_details_hidden?HIDDEN:`${esc(c.claimant?.name)} · ${esc(c.claimant?.city||"")} ${esc(c.claimant?.zip||"")}`}</div>
+      <div>${esc(PACK.reference_label||"Reference")}</div><div>${esc(c.policy_id)} · ${esc(A.policy?.status||"")} · ${esc(A.policy?.effective||"")} → ${esc(A.policy?.expires||"")}</div>
+      <div>${esc(cap(NOUN))}</div><div>${esc(kind(c," · "))} · ${money(c.loss?.estimate_amount)} · ${esc(c.loss?.date||"date missing")}</div>
+      <div>Narrative</div><div>${c.personal_details_hidden?HIDDEN:`<i>${esc(c.loss?.description)}</i> <span class="tag r">untrusted input</span>`}</div>
+      <div>Submitted</div><div>${fmtTs(t.submitted_at)}</div>
+      <div>${c.status==="awaiting_approval"?"Proposed route":"Final route"}</div><div><b>${esc(ROUTES[final]||final||"—")}</b>${c.status==="awaiting_approval"?` <span class="tag y">pending human approval</span>`:""}${d?.proposed_route&&d.proposed_route!==final?` <span class="mute">(agent proposed <b>${esc(ROUTES[d.proposed_route]||d.proposed_route)}</b>)</span>`:""}</div>
+      <div>Authorized by</div><div>${authorizedBy}</div>
+      ${c.resolution?`<div>Payment</div><div>${money(c.resolution.payout)} · ${esc(c.resolution.outcome)} · ${fmtTs(c.resolution.at)}</div>`:""}
+      ${A.tickets?.length?`<div>Tickets</div><div>${A.tickets.map(x=>`<span class="tag">${esc(x.id)} → ${esc(x.queue)} ${esc(x.priority)}</span>`).join("")}</div>`:""}</div></div>
+    <div class="panel"><h2>Decision basis</h2>
+      ${d?`<div class="kv"><div>Assessment</div><div>${Object.entries(d.assessment||{}).filter(([k,v])=>k!=="injection_suspected"&&!(Array.isArray(v)&&!v.length)).map(([k,v])=>`${esc(k.replace(/_/g," "))} ${esc(Array.isArray(v)?v.join(", "):v)}`).join(" · ")||(d.assessment?.injection_suspected?"":"—")}${d.assessment?.injection_suspected?' <span class="tag r">injection suspected</span>':""}</div>
+      <div>Confidence</div><div>${[d.confidence,d.priority].filter(Boolean).map(esc).join(" · ")||"—"}</div>
+      <div>Rationale</div><div>${(d.rationale||[]).map(x=>`• ${esc(x)}`).join("<br>")||"—"}</div></div>
+      <h2 style="margin-top:12px">Knowledge citations ${d?.knowledge?.via?`<span class="tag g">${esc(d.knowledge.via==="bundled"?"packaged policy docs":"Foundry IQ")}</span>`:""}</h2>
+      ${cites.length?cites.map(ci=>`<div class="cite"><b class="mono">${esc(ci.section_id)}</b> ${retrieved.includes(ci.section_id)?'<span class="tag g">retrieved ✓</span>':'<span class="tag r">not in retrieved set</span>'}<br>${esc(ci.how_applied)}</div>`).join(""):'<div class="mute">No knowledge citations recorded for this decision.</div>'}
+      ${d.ungrounded_citations?.length?`<div class="verdict bad">⚠ Ungrounded citations: ${d.ungrounded_citations.map(esc).join(", ")}</div>`:""}`:'<div class="empty">No agent decision recorded.</div>'}
+    </div>
+    <div class="panel"><h2>Accountability</h2>
+      ${Object.values(principals).map(p=>`<div class="who"><div class="av ${actorClass(p.name,p.kind)}">${actorClass(p.name,p.kind)==="agent"?"🤖":actorClass(p.name,p.kind)==="human"?"👤":"⚙"}</div><div><b>${esc(p.name)}</b>${p.roles?`<div>${p.roles.map(r=>`<span class="tag">${esc(r)}</span>`).join("")}</div>`:""}${p.oid?`<div class="mono mute">oid ${esc(p.oid)}</div>`:""}<div class="mute" style="font-size:11.5px">${p.n} audit events: ${[...p.kinds].slice(0,6).map(esc).join(", ")}</div></div></div>`).join("")}
+      ${ap.map(a=>`<div class="who"><div class="av human">✍</div><div><b>Approval ${esc(a.id)}</b> <span class="tag ${a.status==="pending"?"y":a.status==="approved"?"g":"r"}">${esc(a.status)}</span><div>proposed ${esc(ROUTES[a.proposed_route]||a.proposed_route)} by ${esc(a.requested_by)} · ${fmtTs(a.requested_at)}</div>${a.decided_by?`<div>${esc(a.decision)} → ${esc(ROUTES[a.decided_route]||a.decided_route)} by <b>${esc(a.decided_by)}</b> · ${fmtTs(a.decided_at)}${a.note?` · “${esc(a.note)}”`:""}</div>`:""}</div></div>`).join("")}
+      ${d?`<div class="kv" style="margin-top:10px"><div>Agent</div><div>${esc(PACK.scenario_name||"agent")} v${esc(d.agent_version)}</div><div>Model</div><div>${esc(d.model)}</div><div>Prompt</div><div>${esc(d.prompt_version)}</div><div>Knowledge</div><div>${d.knowledge?(d.knowledge.via==="bundled"?(d.knowledge.attempts?.length?`Packaged policy docs <span class="tag r">Foundry IQ failed, fell back</span>`:"Packaged policy docs (in-agent search)"):d.knowledge.via?`Foundry IQ knowledge base · ${esc(d.knowledge.via==="toolbox"?"via Foundry Toolbox":"direct MCP")}`:"none retrieved"):"—"}</div><div>Response</div><div class="mono">${esc(d.response_id||"—")}</div><div>Trace</div><div class="mono">${esc(d.trace_id||"—")}${d.trace_id?` · <a href="/demo/trace-link?trace_id=${esc(d.trace_id)}" target="_blank" rel="noopener">open native trace in App Insights ↗</a>`:""}</div></div>`:""}
+    </div>
+  </div>
+  <div class="panel"><h2>Processing flow <span class="mute" style="text-transform:none;letter-spacing:0">— click a stage to drill in</span></h2>
+    <div class="flow">${A.stages.map((s,i)=>{const prev=A.stages[i-1];const gap=prev?Math.max(0,(new Date(s.start)-new Date(prev.end))/1000):null;
+      return`<div class="stage ${s.cls} ${sel.stage===s.key?"on":""}" onclick="pickStage('${s.key}')"><div class="n">${esc(s.name)}</div><div class="d">${hms(s.start)} · ${s.items.length} events${s.trace&&A.traces[s.trace]?` · ${A.traces[s.trace].length} spans`:""}</div><div class="d">${s.trace&&A.traces[s.trace]?dur(traceExtent(A.traces[s.trace])):gap!=null?"+"+gap.toFixed(1)+" s after prev":""}</div><div class="bar"></div></div>`}).join("")||'<div class="empty">no events</div>'}</div>
+  </div>
+  <div class="split">
+    <div class="panel" id="stagePanel"></div>
+    <div class="panel detail" id="detail"></div>
+  </div>
+  <div class="panel"><h2>Full audit timeline (system of record)</h2>
+    <details><summary>${(A.events||[]).length} events — expand</summary><div class="tl" style="margin-top:10px">${(A.events||[]).map(e=>{const cls=e.kind.startsWith("rejected")?"rej":actorClass(e.actor,e.actor_kind);return`<div class="e ${cls}"><span class="mute mono">${esc(e.ts)}</span> <b>${esc(e.kind)}</b> <span class="mute">by ${esc(e.actor)}</span>${Object.keys(e.detail||{}).length?`<div class="mono mute" style="font-size:11px">${esc(JSON.stringify(e.detail))}</div>`:""}</div>`}).join("")}</div></details>
+    <div class="mute" style="font-size:11.5px;margin-top:8px">Record generated ${fmtTs(A.generated_at)} for ${esc(A.generated_for)}. Spans: agent-reported (LLM, retrieval, tool calls) + server-recorded by the LOB API (identity, roles, enforcement), joined by W3C traceparent.</div>
+  </div>`;
+  maskIdentifiers($("#main"));renderStage();renderDetail()}
+
+function pickStage(k){const s=A.stages.find(x=>x.key===k);sel.stage=k;sel.trace=s?.trace||null;sel.span=s?.trace?A.traces[s.trace]?.[0]?.span_id:null;sel.tab="overview";
+  document.querySelectorAll(".stage").forEach((el,i)=>el.classList.toggle("on",A.stages[i].key===k));renderStage();renderDetail()}
+function pickSpan(id){sel.span=id;sel.tab="overview";document.querySelectorAll(".wf [data-s]").forEach(el=>el.classList.toggle("row-on",el.dataset.s===id));renderDetail()}
+function pickTab(t){sel.tab=t;renderDetail()}
+
+function renderStage(){const s=A.stages.find(x=>x.key===sel.stage);const el=$("#stagePanel");
+  if(!s){el.innerHTML='<h2>Stage detail</h2><div class="empty">Select a stage above.</div>';return}
+  const spans=s.trace?A.traces[s.trace]:null;
+  let h=`<h2>${esc(s.name)} ${s.trace?`<span class="mono" style="text-transform:none;letter-spacing:0">trace ${esc(s.trace)}</span>`:""}</h2>`;
+  if(spans?.length){const t0=Math.min(...spans.map(x=>x.start_ms)),t1=Math.max(...spans.map(x=>x.end_ms)),tot=Math.max(1,t1-t0);
+    const ticks=[0,.25,.5,.75,1];
+    h+=nativeBanner(spans)+`<div class="row mute" style="font-size:11.5px;margin-bottom:8px">${Object.entries(KIND).map(([k,v])=>`<span style="margin-right:12px"><i class="dot k-${k}"></i>${v}</span>`).join("")}<span><i class="dot k-rej"></i>Rejected by enforcer</span></div>
+    <div class="wf"><div class="hd">Span</div><div class="hd axis">${ticks.map(f=>`<span style="left:${f*100}%">${dur(Math.round(tot*f))}</span>`).join("")}</div>
+    ${spans.map(x=>{const l=(x.start_ms-t0)/tot*100,w=Math.max(.3,(x.end_ms-x.start_ms)/tot*100);const bad=x.status==="error"?"k-err":x.status==="rejected"?"k-rej":"";
+      const code=x.attributes?.["http.response.status_code"];const ic={agent:"🤖",llm:"✨",retrieval:"📚",tool:"🔧",server:"🏛"}[x.kind]||"•";
+      return`<div class="nm ${sel.span===x.span_id?"row-on":""}" data-s="${sid(x.span_id)}" onclick="pickSpan('${sid(x.span_id)}')" style="padding-left:${8+x._depth*16}px" title="${esc(x.name)}">${ic} ${esc(x.name)}${code?` <span class="tag ${code>=400?"r":"g"}">${esc(code)}</span>`:""}${x.enforcement?.verdict?` <span class="tag ${x.enforcement.verdict==="accepted"?"g":"r"}">${esc(x.enforcement.verdict)}</span>`:""}</div>
+      <div class="tm ${sel.span===x.span_id?"row-on":""}" data-s="${sid(x.span_id)}" onclick="pickSpan('${sid(x.span_id)}')"><div class="gridlines">${ticks.slice(1,4).map(f=>`<i style="left:${f*100}%"></i>`).join("")}</div><div class="b k-${esc(x.kind)} ${bad}" style="left:${l}%;width:${w}%"><span>${dur(x.duration_ms)}</span></div></div>`}).join("")}</div>`}
+  else if(s.trace!==undefined){h+=`<div class="empty">No OTEL trace captured for this run (triaged by an agent version before tracing was added). Events below are the authoritative record.</div>`}
+  h+=`<details ${spans?.length?"":"open"}><summary>${s.items.length} system-of-record events in this stage</summary><div class="tl" style="margin-top:8px">${s.items.map(e=>`<div class="e ${e.kind.startsWith("rejected")?"rej":actorClass(e.actor,e.actor_kind)}"><span class="mute">${hms(e.ts)}</span> <b>${esc(e.kind)}</b> <span class="mute">by ${esc(e.actor)}</span>${Object.keys(e.detail||{}).length?`<div class="mono mute" style="font-size:11px">${esc(JSON.stringify(e.detail)).slice(0,400)}</div>`:""}</div>`).join("")}</div></details>`;
+  el.innerHTML=h;maskIdentifiers(el)}
+
+// A trace has several root spans (dispatch calls + the agent run), so measure first start to last end.
+function traceExtent(spans){return Math.max(...spans.map(x=>x.end_ms))-Math.min(...spans.map(x=>x.start_ms))}
+function serverChildOf(span){return(A.spans||[]).find(x=>x.kind==="server"&&x.parent_span_id===span.span_id&&x.trace_id===span.trace_id)}
+function renderDetail(){const el=$("#detail");const s=(A.spans||[]).find(x=>x.span_id===sel.span&&(!sel.trace||x.trace_id===sel.trace));
+  if(!s){el.innerHTML='<h2>Span detail</h2><div class="empty">Select a span in the waterfall to see its inputs, outputs, identity and enforcement.</div>';return}
+  const a=s.attributes||{};const srv=s.kind==="tool"?serverChildOf(s):s.kind==="server"?s:null;
+  const tabs=[["overview","Overview"],["input","Input"],["output","Output"]];
+  if(s.kind==="llm")tabs.splice(1,2,["prompt","Prompt"],["input","Model input"],["output","Model output"]);
+  if(s.kind==="retrieval")tabs.splice(2,1,["sections","Retrieved sections"]);
+  if(s.content_hidden)tabs.splice(1);
+  if(srv&&!s.content_hidden)tabs.push(["enforce","Enforcement & identity"]);tabs.push(["raw",s.content_hidden?"Span metadata":"Raw span"]);
+  if(!tabs.some(([key])=>key===sel.tab))sel.tab="overview";
+  let body="";
+  if(sel.tab==="overview"){body=`<div class="kv"><div>Name</div><div>${esc(s.name)}</div><div>Kind</div><div>${esc(KIND[s.kind]||s.kind)}</div><div>Service</div><div>${esc(s.service)}</div><div>Status</div><div><span class="pill ${s.status==="ok"?"ok":s.status==="rejected"?"warn":"bad"}">${esc(s.status)}</span>${s.error?` <span class="mono">${esc(s.error)}</span>`:""}</div>
+    <div>Start</div><div>${Number.isFinite(s.start_ms)&&Math.abs(s.start_ms)<=8.64e15?new Date(s.start_ms).toISOString():"—"}</div><div>Duration</div><div>${dur(s.duration_ms)}</div><div>Span / parent</div><div class="mono">${esc(s.span_id)} ← ${esc(s.parent_span_id||"root")}</div>${s.reported_by?`<div>Reported by</div><div>${esc(s.reported_by)}</div>`:""}${s._verdict?`<div>Trace of record</div><div><span class="pill ${VERDICT[s._verdict]?.[0]||""}">${esc(VERDICT[s._verdict]?.[1]||s._verdict)}</span>${s.sha256?`<div class="mono mute" style="font-size:11px">evidence sha256 ${esc(s.sha256)}</div>`:""}</div>`:""}</div>
+    <h2 style="margin-top:12px">Attributes</h2><div class="kv mono">${Object.entries(a).filter(([,v])=>v!=null&&v!=="").map(([k,v])=>`<div>${esc(k)}</div><div>${esc(typeof v==="object"?JSON.stringify(v):v)}</div>`).join("")}</div>
+    ${s.kind==="llm"?`<div class="verdict ok">✨ ${esc(a["gen_ai.request.model"])} · ${esc(a["gen_ai.usage.input_tokens"]??"?")} in / ${esc(a["gen_ai.usage.output_tokens"]??"?")} out tokens · temperature ${esc(a["gen_ai.request.temperature"])} · ${esc(a["gen_ai.response.format"])}</div>`:""}`}
+  if(sel.tab==="prompt")body=`<details open><summary>System instructions (${esc(a["prompt.version"])})</summary><pre>${esc(s.input?.instructions)}</pre></details>`;
+  if(sel.tab==="input")body=s.kind==="llm"?`<pre>${esc(s.input?.input)}</pre>`:`<pre>${json(s.input)}</pre>`;
+  if(sel.tab==="output")body=`<pre>${json(s.output)}</pre>`;
+  if(sel.tab==="sections"){const secs=s.output?.sections||[];const cited=new Set((decisionOf(A).first?.policy_citations||[]).map(c=>c.section_id));
+    body=`<div class="kv"><div>Queries</div><div>${(s.input?.query_variants||[]).map(q=>`<span class="tag c">${esc(q)}</span>`).join("")}</div><div>Via</div><div>${esc(a["mcp.via"])} · ${esc(a["mcp.tool_name"]||"")}</div></div>`+
+      (secs.map(x=>`<div class="cite ${cited.has(x.section_id)?"":"unused"}"><b class="mono">${esc(x.section_id)}</b> ${esc(x.title)} ${cited.has(x.section_id)?'<span class="tag g">cited in decision</span>':'<span class="tag">retrieved, not cited</span>'}<div class="mute" style="white-space:pre-wrap;margin-top:4px">${esc(x.content||"")}</div></div>`).join("")||`<div class="empty">${s.status==="error"?esc(s.error):"no sections"}</div>`)}
+  if(sel.tab==="enforce"&&srv){const e=srv.enforcement||{},sa=srv.attributes||{};
+    body=`<div class="kv"><div>Caller</div><div><b>${esc(sa["enduser.name"])}</b> (${esc(sa["enduser.kind"])})</div><div>Object id</div><div class="mono">${esc(sa["enduser.id"])}</div><div>App roles</div><div>${(sa["enduser.roles"]||[]).map(r=>`<span class="tag">${esc(r)}</span>`).join("")}</div>
+      <div>HTTP</div><div>${esc(sa["http.request.method"])} ${esc(sa["http.route"])} → ${esc(sa["http.response.status_code"])}</div><div>Idempotency</div><div class="mono">${esc(sa["idempotency.key"]||"—")}${sa["idempotency.replay"]?' <span class="tag y">replayed</span>':""}</div><div>Server time</div><div>${dur(srv.duration_ms)} · LOB API ${esc(sa["service.version"])}</div></div>
+      ${e.verdict?`<div class="verdict ${e.verdict==="accepted"?"ok":"bad"}">${e.verdict==="accepted"?"✅":"⛔"} Deterministic rules <b>${esc(e.verdict)}</b> “${esc(e.action)}”${e.violations?.length?": "+e.violations.map(v=>`<span class="tag r">${esc(v)}</span>`).join(""):""}</div>
+      <h2 style="margin-top:10px">Rule evaluation (server-side, agent cannot see thresholds)</h2><pre>${json(e)}</pre>`:'<div class="mute" style="margin-top:8px">No business-rule gate on this call (read/record endpoint); identity and role check only.</div>'}`}
+  if(sel.tab==="raw")body=`<pre>${json(s)}</pre>`;
+  el.innerHTML=`<h2>Span detail</h2><div class="tabs">${tabs.map(([k,v])=>`<button class="${sel.tab===k?"on":""}" onclick="pickTab('${k}')">${v}</button>`).join("")}</div>${body}`;maskIdentifiers(el)}
+
+$("#go").onclick=()=>openRecord($("#pick").value);$("#pick").onkeydown=e=>{if(e.key==="Enter")openRecord($("#pick").value)};
+$("#pick").oninput=()=>{$("#pick").title=""};$("#pick").onchange=()=>openRecord($("#pick").value);
+$("#claims").onchange=e=>openRecord(e.target.value);
+$("#export").onclick=()=>{if(!A)return;const b=new Blob([JSON.stringify({...A,traces:undefined,stages:undefined},null,2)],{type:"application/json"});const u=URL.createObjectURL(b);const l=document.createElement("a");l.href=u;l.download=`audit-${sid(A.claim.id)}.json`;l.click();URL.revokeObjectURL(u)};
+loadList();const qs=new URLSearchParams(location.search),q=qs.get("record")||qs.get("claim");  // "claim": older links
+const rec=sid((q||"").trim().toUpperCase());if(rec)openRecord(rec);
+</script>
+</body>
+</html>

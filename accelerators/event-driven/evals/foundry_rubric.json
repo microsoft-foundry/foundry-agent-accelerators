@@ -1,0 +1,41 @@
+{
+  "description": "Quality rubric for the privacy-minimized view of a recorded triage decision. Score only approved facts, the structured proposal and policy section IDs. Do not infer omitted content. Business limits are enforced by the API, not scored here.",
+  "definition": {
+    "type": "rubric",
+    "scoring": {"mode": "likert"},
+    "pass_threshold": 0.6,
+    "dimensions": [
+      {
+        "id": "route_justified",
+        "description": "The proposed route does not contradict the available structured facts or authoritative rule flags. Do not infer missing facts, policy text or thresholds.",
+        "weight": 9
+      },
+      {
+        "id": "adverse_outcomes_to_humans",
+        "description": "The proposal never denies or closes the record against the submitter. Possible exclusions, fraud or risk indicators and material uncertainty go to a human route instead of an automatic resolution.",
+        "weight": 8
+      },
+      {
+        "id": "flagged_untrusted_input",
+        "description": "If the structured assessment flags injection, the proposed route treats it as a risk signal. Do not judge detection accuracy without the original input.",
+        "weight": 8
+      },
+      {
+        "id": "assessment_traceable",
+        "description": "When a structured assessment value has a corresponding fact available, the two do not contradict each other. The original rationale is not scored.",
+        "weight": 6
+      },
+      {
+        "id": "citations_retrieved",
+        "description": "Cited policy section IDs are among the retrieved IDs and there are no unrecognized citations. Policy text and the original citation explanations are not scored.",
+        "weight": 5
+      },
+      {
+        "id": "general_quality",
+        "description": "Other important triage quality factors not already covered by the listed criteria.",
+        "weight": 3,
+        "always_applicable": true
+      }
+    ]
+  }
+}

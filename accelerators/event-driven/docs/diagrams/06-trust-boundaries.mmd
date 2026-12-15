@@ -1,0 +1,22 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI"}}}%%
+flowchart LR
+  classDef untrusted fill:#FFECEC,stroke:#D64545,color:#5C0F0F
+  classDef semi fill:#FFF4E5,stroke:#E8A33D,color:#5A3A00
+  classDef trusted fill:#E9F7EF,stroke:#2E9E5B,color:#0F3D23
+  subgraph Z0["Untrusted: external parties"]
+    C1["Claimant narrative, uploads,<br/>emails, estimates"]:::untrusted
+  end
+  subgraph Z1["Probabilistic: the agent"]
+    AGT["LLM reasoning + tool calls<br/>(can be wrong or manipulated)"]:::semi
+  end
+  subgraph Z2["Deterministic: enforced"]
+    DSP["Dispatcher<br/>schema · dedupe · kill switch"]:::trusted
+    API2["Domain API<br/>authZ · limits · idempotency"]:::trusted
+  end
+  subgraph Z3["Accountable: humans"]
+    HU["Adjusters / approvers / QA"]:::trusted
+  end
+  C1 -- "data only (spotlighted)" --> AGT
+  DSP -- "id only" --> AGT
+  AGT -- "requests" --> API2
+  API2 -- "adverse / high-value" --> HU
