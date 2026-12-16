@@ -72,9 +72,11 @@ azd auth login
 az login
 azd env new my-triage
 export AZD_ALPHA_ENABLE_AGENTS_MEMORY_SNAPSHOT=true
-azd provision && azd deploy --all
+azd up
 ```
 
+Requires azd 1.40.2+, `azure.ai.agents` 1.3.1+, and `azure.ai.routines` 1.0.0+
+([prerequisites](docs/deployment.md#prerequisites)).
 On Windows, use PowerShell 7 and replace the `export` line with
 `$env:AZD_ALPHA_ENABLE_AGENTS_MEMORY_SNAPSHOT = "true"`. The defaults are claims, Bicep, and bundled
 policy retrieval. See [deployment options](docs/options.md#deployment-settings-azd-env) for region,

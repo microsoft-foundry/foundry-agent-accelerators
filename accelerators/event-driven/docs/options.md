@@ -32,7 +32,11 @@ to one flavor without the other or without a row here.
 | `FOLLOW_UP_MAX_REQUESTS` | `3` | integer | Requests to the claimant before the agent escalates to an adjuster (CM-DOC-600.4). |
 
 Set automatically (do not set by hand): `AZURE_ENV_NAME`, `AZURE_PRINCIPAL_ID`, `AZURE_PRINCIPAL_TYPE`,
-`SERVICE_API_IMAGE_NAME` (by azd) and `AGENT_PRINCIPAL_ID` (by the postdeploy hook).
+`SERVICE_API_IMAGE_NAME` (by azd) and `AGENT_PRINCIPAL_ID` (by the postdeploy hook). The preprovision hook clears
+the last two when the environment has no API Container App with a ready revision.
+
+`AZD_CONFIRM_FOUNDRY_CLEANUP` is a shell variable for an unattended **full teardown** only, not a persistent azd
+setting. Set it to the exact environment name to authorize the predown hook; see [Tear down](deployment.md#tear-down).
 
 ## IaC flavor
 

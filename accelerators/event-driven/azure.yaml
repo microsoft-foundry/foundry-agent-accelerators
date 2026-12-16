@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
 #
-# Foundry Event-Driven Agent Accelerator. `azd provision` followed by `azd deploy --all` deploys:
+# Foundry Event-Driven Agent Accelerator. `azd up` (or `azd provision` then `azd deploy --all`) deploys:
 #   triage-agent  - Foundry hosted agent (src/agent)          -> host: azure.ai.agent
 #   rt-triage     - Foundry routine that the API dispatches to -> host: azure.ai.routine
 #   api           - system-of-record API + event dispatcher   -> host: containerapp (src/api)
@@ -123,10 +123,10 @@ hooks:
   preprovision:
     windows:
       shell: pwsh
-      run: python scripts/hooks/egress_policy.py --allow-missing
+      run: python scripts/hooks/preprovision.py
     posix:
       shell: sh
-      run: python3 scripts/hooks/egress_policy.py --allow-missing
+      run: python3 scripts/hooks/preprovision.py
   predeploy:
     windows:
       shell: pwsh
@@ -144,4 +144,15 @@ hooks:
       shell: sh
       run: python3 scripts/hooks/postdeploy.py
       continueOnError: false
+      interactive: true
+  predown:
+    windows:
+      shell: pwsh
+      run: python scripts/hooks/predown.py
+      continueOnError: true
+      interactive: true
+    posix:
+      shell: sh
+      run: python3 scripts/hooks/predown.py
+      continueOnError: true
       interactive: true
