@@ -2,6 +2,6 @@
 * @markproy @dbarkol @mairatanke @skhurpa-ms @szamarin @srinivasraman18
 
 # Security-sensitive paths: repository admin and designated security reviewers.
-/.github/ @markproy @dbarkol @mairatanke @skhurpa-ms
-/accelerators/event-driven/src/api/core/auth.py @markproy @dbarkol @mairatanke @skhurpa-ms
-/accelerators/event-driven/infra/ @markproy @dbarkol @mairatanke @skhurpa-ms
+/.github/ @markproy @dbarkol @mairatanke @skhurpa-ms @szamarin
+/accelerators/event-driven/src/api/core/auth.py @markproy @dbarkol @mairatanke @skhurpa-ms @szamarin
+/accelerators/event-driven/infra/ @markproy @dbarkol @mairatanke @skhurpa-ms @szamarin
