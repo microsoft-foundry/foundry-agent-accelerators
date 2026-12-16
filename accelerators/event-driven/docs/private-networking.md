@@ -4,7 +4,7 @@ Set `azd env set ENABLE_PRIVATE_NETWORKING true` before `azd provision`. Both Bi
 
 ## What it changes
 
-<a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options: In both the Entra-only public and private network layouts, the System-of-Record API publishes to Event Grid and the in-process Event Dispatcher receives from Service Bus and dispatches the Foundry routine. The private layout adds VNet subnets, private endpoints, private DNS, and a NAT gateway for control-plane egress, with Event Grid dead-letter storage as the backbone exception." src="diagrams/architecture-l2-network.png" width="100%"></a>
+<a href="diagrams/architecture-l2-network.png"><img alt="Option 1 shows the shipped public layout with Entra authentication. Option 2 shows the fully private production target, which requires Premium Service Bus and Container Registry plus additional private endpoints. Event Grid dead-letter storage still needs the trusted-services exception." src="diagrams/architecture-l2-network.png" width="100%"></a>
 
 <sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l2-network.drawio)</sub>
 
@@ -13,11 +13,11 @@ production topology** (**Option 2**) built on VNet `vnet-<env>` (`10.40.0.0/16`)
 Foundry sandboxes via account `networkInjections`, `snet-aca` (`/23`) hosts the internal Container Apps environment,
 and `snet-pe` (`/24`) hosts Private Endpoints backed by linked Private DNS zones.
 
-To keep demo costs low, `ENABLE_PRIVATE_NETWORKING=true` in the shipped IaC deploys the core private foundation
-(**VNet, internal Container Apps, VNet-injected agent sandboxes, Foundry PE, and Table Storage PE**) and leaves
-high-SKU services (Service Bus Standard, ACR Basic, Event Grid, AI Search, and Azure Monitor) on Entra-only public
-endpoints. The table below compares the default, the shipped `ENABLE_PRIVATE_NETWORKING=true` baseline, and the
-fully private target shown in Option 2:
+The shipped `ENABLE_PRIVATE_NETWORKING=true` setup is not Option 2. It deploys the VNet, internal Container Apps,
+VNet-injected agent sandboxes, and private endpoints for Foundry and Table Storage. To keep demo costs down, it
+still uses Service Bus Standard and Azure Container Registry Basic, not the Premium tiers needed for their
+private endpoints. Those services, Event Grid, optional Azure AI Search, and Azure Monitor still use Entra-only
+public endpoints. The table shows what's deployed today and what Option 2 adds:
 
 | Resource | Default | Shipped `ENABLE_PRIVATE_NETWORKING=true` | Fully private target (Option 2 diagram) |
 |---|---|---|---|

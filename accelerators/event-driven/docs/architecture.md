@@ -1,13 +1,10 @@
 # Architecture
 
-This accelerator implements an **event-driven agent** on Microsoft Azure and Microsoft Foundry using a strict split
-between **probabilistic judgment** and **deterministic authority**: an event triggers a hosted agent that reads
-authorized context, retrieves policy, and proposes a cited route, while the **system-of-record API enforces**
-business rules, limits, permissions, and human approvals.
+When a business record arrives, an event starts a Microsoft Foundry hosted agent. The agent reads the record and
+relevant policy, then recommends a route and cites the policy it used. The system-of-record API checks the rules,
+permissions, and approval requirements before it changes the record.
 
 Use [the pattern](PATTERN.md) to evaluate fit and [design decisions](design-decisions.md) to compare alternatives.
-This page is organized for solution architects: progressive **L0 → L2 architecture views**, the **end-to-end data
-flow**, **functional considerations**, and **non-functional considerations**.
 
 ---
 
@@ -15,23 +12,22 @@ flow**, **functional considerations**, and **non-functional considerations**.
 
 ### L0 — System Context
 
-At the system boundary, source systems and the local operator console submit business records. The platform
-decouples intake from reasoning via a pointer-only event backbone, runs a least-privilege **Microsoft Foundry
-hosted agent** to propose routes with policy citations, enforces every write in the **system-of-record API**, routes
-high-stakes or adverse outcomes to **human approvers**, and streams telemetry to **Azure Monitor**.
+Source systems and the local operator console submit records to the API. The agent proposes what to do next, but
+only the API can apply that proposal. People handle high-stakes decisions in the console, and Azure Monitor
+collects logs and metrics.
 
-<a href="diagrams/architecture-l0-context.png"><img alt="L0 System Context: Source systems and Operator Console feed the Event-Driven Agent Platform on Microsoft Azure (Pointer Event Backbone, Microsoft Foundry Hosted Agent, System-of-Record Enforcement API), with Human Approvers for high-stakes decisions and Azure Monitor for audit" src="diagrams/architecture-l0-context.png" width="100%"></a>
+<a href="diagrams/architecture-l0-context.png"><img alt="Source systems and operators submit records. A Foundry agent recommends a route, the API checks it, and people handle decisions that need approval. Azure Monitor receives logs and metrics." src="diagrams/architecture-l0-context.png" width="100%"></a>
 
 <sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l0-context.drawio)</sub>
 
 ### L1 — Logical Architecture
 
-The logical architecture separates five responsibilities so each layer can evolve or be replaced independently:
-**Intake & Humans**, the **Event Backbone** (with separate pre-queue and post-queue dead-letter queues), the
-**System-of-Record & Control Plane** (API enforcement, bounded dispatcher, SLA sweeper), the **Microsoft Foundry
-Runtime** (Routine, LangGraph agent, model, grounding, and reminders), and **Observability**.
+Follow an event from the API through Event Grid and Service Bus to the dispatcher. The dispatcher and the API run
+in the same Container App, but they do different jobs: the dispatcher starts the Foundry routine, and the API
+handles the hosted agent's requests to read or change records. The diagram also shows where failed messages go
+and what happens when a record is overdue.
 
-<a href="diagrams/architecture-l1-logical.png"><img alt="L1 Logical Architecture: Intake and humans, Event Grid and Service Bus with dual DLQs, Enforcement API with dispatcher and SLA sweeper, an optional adopter-managed shared write gate, Microsoft Foundry runtime with routine, LangGraph hosted agent, model, grounding and reminders, and Azure Monitor observability" src="diagrams/architecture-l1-logical.png" width="100%"></a>
+<a href="diagrams/architecture-l1-logical.png"><img alt="The API sends record IDs through Event Grid and Service Bus to the dispatcher, which starts a Foundry routine. The hosted agent calls the API to read records and propose changes. The diagram also shows approval, overdue work, and failed message paths." src="diagrams/architecture-l1-logical.png" width="100%"></a>
 
 <sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l1-logical.drawio)</sub>
 
@@ -66,55 +62,41 @@ handling, and run-to-work-item observability.
 
 ### L2 — Azure Deployment
 
-Both `infra/bicep/` and `infra/terraform/` deploy identical Azure resources into `rg-<env>`. Local/key auth is
-disabled across all services in favor of Microsoft Entra ID and Managed Identities. This view maps each L1 logical
-layer to its concrete Azure resources, SKUs, Entra identities/RBAC roles, and optional governance add-ons:
-**Foundry IQ** (`groundingMode=foundry-iq`), **Foundry Cost Control** (optional FinOps policy on model requests,
-not deployed), and the adopter-managed **shared write gate** (not deployed). See
-[Enforcing model budgets](cost.md#enforcing-model-budgets) for agent and session budgets, per-run limits, and
-Azure Cost Management.
+The deployment diagram shows which Azure resources run the system and which identities they use. Bicep and
+Terraform deploy the same resources into `rg-<env>` and use Microsoft Entra ID instead of service keys. The API
+and dispatcher share a Container App and its managed identity; the hosted agent has its own identity.
+Foundry IQ is optional (`groundingMode=foundry-iq`). Foundry Cost Control is shown for reference and isn't deployed;
+see [Enforcing model budgets](cost.md#enforcing-model-budgets).
 
-<a href="diagrams/architecture-l2-deployment.png"><img alt="L2 Azure Deployment: The System-of-Record API publishes pointer events to Event Grid and Service Bus. The Event Dispatcher, running in the same Container App, receives them and calls the Foundry routine. Hosted agents read and propose writes through the API. The diagram also shows identities, storage, dead-letter paths, grounding, observability, and the optional shared action gate." src="diagrams/architecture-l2-deployment.png" width="100%"></a>
+<a href="diagrams/architecture-l2-deployment.png"><img alt="The API and dispatcher share a Container App and managed identity. Event Grid and Service Bus carry events to the dispatcher, which calls the Foundry routine. The hosted agent uses its own identity to call the API." src="diagrams/architecture-l2-deployment.png" width="100%"></a>
 
 <sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l2-deployment.drawio)</sub>
 
 ### L2 — Network Flow & Isolation Options
 
-Networking is broken out separately to compare the two target topologies side by side: **Option 1 — Default
-(Public, Entra-Only)** with zero VNet overhead, and **Option 2 — Fully Private Networking** with VNet
-`10.40.0.0/16`, VNet-injected agent sandboxes, internal Container Apps ingress, Private Endpoints across all
-data-plane services (Foundry, Table Storage, Event Grid, Service Bus Premium, ACR Premium, AMPLS, and optional AI
-Search), Private DNS, and only the Event Grid DLQ Storage trusted-services backbone exception. See
-[private networking](private-networking.md) for what the shipped `ENABLE_PRIVATE_NETWORKING=true` baseline deploys
-today and the steps to harden it to the fully private topology.
+**Option 1** shows the default deployment: public endpoints that require Microsoft Entra authentication.
+**Option 2** shows a production target, not what the accelerator deploys today.
 
-<a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options: In both the Entra-only public and private network layouts, the System-of-Record API publishes to Event Grid and the in-process Event Dispatcher receives from Service Bus and dispatches the Foundry routine. The private layout adds VNet subnets, private endpoints, private DNS, and a NAT gateway for control-plane egress, with Event Grid dead-letter storage as the backbone exception." src="diagrams/architecture-l2-network.png" width="100%"></a>
+Setting `ENABLE_PRIVATE_NETWORKING=true` makes the API internal to the VNet, puts the hosted agents in that VNet,
+and adds private endpoints for Foundry and Table Storage. The shipped templates still deploy **Service Bus
+Standard** and **Azure Container Registry Basic**. Both services require Premium for private endpoints, and the
+templates don't deploy those tiers. Event Grid, optional Azure AI Search, and Azure Monitor also keep public
+endpoints in the shipped baseline. See [Private networking](private-networking.md#hardening-from-the-shipped-baseline-to-fully-private)
+for the upgrades and the trusted-services exception for Event Grid dead-letter storage.
+
+<a href="diagrams/architecture-l2-network.png"><img alt="Option 1 shows the shipped public layout with Entra authentication. Option 2 shows the fully private production target, which requires Premium Service Bus and Container Registry plus additional private endpoints. Event Grid dead-letter storage still needs the trusted-services exception." src="diagrams/architecture-l2-network.png" width="100%"></a>
 
 <sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l2-network.drawio)</sub>
-
-### Optional shared action gate
-
-The dashed gate in L1/L2 is an **adopter-managed proposal**, not a resource this accelerator deploys. It belongs on
-every protected agent-to-API write path: the gateway receives the proposal, calls a policy evaluator, enforces the
-verdict, and forwards only permitted calls. Configure protected endpoints to accept writes only through the gate.
-The host's HTTP writes are not intercepted automatically. This is separate from controls on the model path.
-
-The system-of-record API remains the final authority for business rules, identity, record state, approval, and
-idempotency. An approval-required deny stays blocked until an explicit human workflow safely resumes the exact
-pending action. Persist and bind that action to the authenticated caller, operation and arguments, record, and
-idempotency key; on continuation, revalidate authorization and current policy/state and reject mismatches or
-duplicate execution. Keep the gate non-bypassable; do not treat an evaluator's verdict as authorization by itself. See
-[layered governance](security.md#layered-governance) and the [vendor-neutral pattern](PATTERN.md#extend-the-pattern-when-agents-share-an-api).
 
 ---
 
 ## 2. End-to-End Data Flow
 
-The dataflow separates the **primary governed execution path (Steps 1–7)** from **asynchronous human and follow-up
-loops (Steps 8–9)** and **resilience backstops (Step 10)**. Business content never travels on the event bus; the
-agent always fetches current state directly from the system of record under its own Entra identity.
+Steps 1–7 follow a record from submission to a decision. Steps 8–10 show what happens when a person must approve
+the route, more information is needed, or a message fails. The event carries a record ID, not the record itself.
+The agent fetches the latest record from the API using its own Entra identity.
 
-<a href="diagrams/architecture-dataflow.png"><img alt="End-to-End Dataflow: steps 1 to 7 from intake, pointer CloudEvent, Service Bus, dispatcher lease, hosted agent context and LangGraph reasoning, idempotent API enforcement and audit; step 8 human approval loop; step 9 follow-up diary reminder loop; step 10 Event Grid DLQ, Service Bus DLQ, and SLA sweeper backstops" src="diagrams/architecture-dataflow.png" width="100%"></a>
+<a href="diagrams/architecture-dataflow.png"><img alt="The API stores the record and sends its ID through Event Grid and Service Bus. The dispatcher starts the agent, which reads the record and policy, then submits a proposal for the API to check and log. Separate paths show approvals, reminders, and recovery." src="diagrams/architecture-dataflow.png" width="100%"></a>
 
 <sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-dataflow.drawio)</sub>
 
@@ -129,9 +111,10 @@ agent always fetches current state directly from the system of record under its 
 4. **Lease & routine dispatch:** The in-process dispatcher acquires an atomic per-record lease, enforces concurrency
    and 429 cooldown, marks the record `dispatched`, and calls `POST {project}/routines/rt-triage:dispatch_async`
    with only the record ID.
-5. **Context fetch & bounded reasoning:** The hosted agent authenticates with its **Entra Agent Identity** (`agent`
-   role), calls `GET /context` to retrieve the record, history, and deterministic `rule_flags`, and runs its
-   [bounded read-only investigation](#bounded-read-only-investigation) to produce a structured route + citations.
+5. <a name="bounded-read-only-investigation"></a> **Read the record and check policy:** The agent uses its Entra
+   identity to fetch the record and rule flags, then reads related history and searches policy before proposing
+   a route with citations. It can make up to six read-only tool calls. If it can't complete the required reads,
+   the host sends the record to a human instead of asking the model to guess.
 6. **Idempotent proposal & server-side enforcement:** Host code submits the proposed action (`POST /route`,
    `/tickets`, `/resolve`, or `/approval-requests`) with `Idempotency-Key (record, action, version)`. The API
    re-evaluates `rules.py` limits, `APPROVAL_ROUTES`, role permissions, and the kill switch. Rejected routes return
@@ -146,8 +129,10 @@ agent always fetches current state directly from the system of record under its 
   A human approves, rejects, or reassigns in the console (`admin` role); the API persists the decision and publishes
   `ApprovalDecided`. A fresh stateless invocation reloads and applies the decision without re-running investigation
   or resuming a graph checkpoint ([detailed sequence](diagrams/03-hil-resume-sequence.svg)).
-- **Step 9 — Follow-up diary loop:** When a record lands in `needs_info`, the runtime schedules a one-time Foundry
-  reminder (see [Follow-up diary (reminders)](#follow-up-diary-reminders)).
+- <a name="follow-up-diary-reminders"></a> **Step 9 — Follow-up reminder:** When a record lands in `needs_info`,
+  the hosted agent schedules a one-time Foundry reminder. When it fires, the agent checks the latest record and
+  either re-triages it, requests the missing information again, or sends it to a human. See the
+  [reminder sequence](diagrams/09-follow-up-reminders.png) and the [reminder settings](options.md#runtime-settings).
 - **Step 10 — Resilience backstops:** Pre-queue failures dead-letter to Event Grid Blob storage, post-queue failures
   dead-letter to the Service Bus DLQ, and stalled or overdue records are escalated to `human_triage` by the SLA
   sweeper (see [Reliability and recovery](#reliability-and-recovery-from-event-to-governed-outcome)).
@@ -156,71 +141,7 @@ For state transitions of a single work item, see [04-work-item-lifecycle](diagra
 
 ---
 
-## 3. Functional Considerations
-
-### Separation of judgment and authority
-
-Prompts guide *judgment*; code enforces *authority*. Every business rule—dollar/risk thresholds, required approvals,
-valid queue transitions, and per-segment autonomy modes—lives in `src/api/rules.py` and `src/api/core/auth.py`. Even
-if the model hallucinates a forbidden route or follows a prompt injection, the API rejects the write with HTTP 403.
-See the [autonomy ladder](PATTERN.md#24-autonomy-ladder) for expanding authority incrementally per queue or segment.
-
-### Bounded read-only investigation
-
-Foundry hosts and invokes the agent; [LangGraph](../src/agent/langgraph_runtime.py) runs the investigation. The
-accelerator ships one single-agent runtime. The model chooses the read order and search query, but the graph
-requires both read-only tools before returning a proposal:
-
-- `inspect_related_history()` reads current reference data and related records from the system-of-record API.
-- `search_policy(query)` searches bundled BM25 knowledge or Foundry IQ using the model's query and the active pack's
-  query variants.
-
-The graph caps tool calls at six. If it cannot complete the required reads, it fails the assessment rather than
-falling back to an ungrounded model call, and the host hands the record to a human. Neither tool can mutate business
-state; approval and reminder events bypass the graph. Decision records capture runtime metadata, tool calls,
-citations, and retrieved section IDs so [live evaluation](evaluation.md#metrics-and-thresholds-evalsevalyaml) can
-verify groundedness. Traces can include record and tool content—review [data handling](security.md#data) before
-using production data.
-
-### Follow-up diary (reminders)
-
-Events handle what *happens*; reminders handle what *doesn't*. When a record lands in `needs_info`, nothing arrives
-to wake the agent if the requester never replies, so the runtime schedules a check-back via the Foundry **reminder
-tool**. Foundry Hosted Agents are GA; the reminder-tool capability has its own lifecycle.
-
-<a href="diagrams/09-follow-up-reminders.png"><img alt="Follow-up reminder sequence: agent schedules a one-time reminder, ends its run; the reminder fires, the agent deletes it, reloads the record and skips, re-triages, re-requests or escalates" src="diagrams/09-follow-up-reminders.png" width="100%"></a>
-
-<sub>Click to enlarge · source [09-follow-up-reminders.mmd](diagrams/09-follow-up-reminders.mmd)</sub>
-
-1. After routing to `needs_info`, host runtime code (not the model) calls `schedule_reminder` on Foundry toolbox
-   `tb-<agent>-reminder` with `minutes = FOLLOW_UP_MINUTES` and a pointer-only payload (`record_id`, `round`).
-2. The agent logs the diary entry (`POST /claims/{id}/follow-ups`); the API accepts it only while the record is in
-   `needs_info`.
-3. When the one-time reminder fires, the agent reloads the current record, compares rounds, and deletes the fired
-   routine (`DELETE {project}/routines/<name>?api-version=v1`). Stale or duplicate reminders become a no-op
-   (`follow_up_skipped`).
-4. If missing items have arrived (`POST /claims/{id}/documents`), the agent re-triages from current facts with
-   earlier verdicts stripped to avoid anchoring. Otherwise it records the next simulated request or escalates after
-   `FOLLOW_UP_MAX_REQUESTS`.
-5. **Backstop:** If scheduling fails or reminders are disabled, the SLA sweeper escalates overdue `needs_info`
-   records to `human_triage` (`follow_up_overdue_to_human`).
-
-**Implementation constraints:** The reminder tool works only inside a hosted agent run and requires forwarding
-`x-agent-foundry-call-id` (from `get_request_context().call_id`). In deployed environments, reminders invoke the
-latest agent version, so keep the reminder input schema backward compatible.
-
-### Scenario-pack extensibility
-
-Domain logic is isolated in **scenario packs** (`scenarios/<pack>/`) so the runtime, messaging, enforcement engine,
-and IaC remain reusable across industries:
-
-| Scenario-agnostic core (reuse as is) | Scenario-specific pack (replace when adapting) |
-|---|---|
-| `src/agent/main.py`, `langgraph_runtime.py`, `knowledge_local.py`, `infra/bicep/`, `infra/terraform/`, hooks, dispatcher, sweeper, idempotency, auth, store, evals runner, workbook, alerts | `scenarios/<pack>/agent/scenario.py`, `agent/knowledge/`, `api/rules.py` (routes, limits, `WIRE` paths), `console/scenarios.py`, `evals/dataset.jsonl` |
-
----
-
-## 4. Non-Functional Considerations
+## 3. Non-Functional Considerations
 
 ### Security, identity, and zero-secret posture
 
@@ -250,7 +171,7 @@ visual RBAC matrix.
 
 ### Reliability and recovery: from event to governed outcome
 
-<a href="diagrams/10-reliability-recovery.png"><img alt="From event to governed outcome: Event Grid, Service Bus, dispatcher, hosted agent, enforcement API and business state; separate recovery paths show both DLQs, shared model-throttle cooldown, SLA sweeper and human escalation" src="diagrams/10-reliability-recovery.png" width="100%"></a>
+<a href="diagrams/10-reliability-recovery.png"><img alt="Failed messages go to separate Event Grid and Service Bus dead-letter queues. The dispatcher pauses when the model is throttled, and the SLA sweeper sends stalled or overdue records to a person." src="diagrams/10-reliability-recovery.png" width="100%"></a>
 
 <sub>Click to enlarge · source [10-reliability-recovery.svg](diagrams/10-reliability-recovery.svg)</sub>
 
@@ -271,13 +192,10 @@ scaling, review [dead-letter recovery](operations.md#dead-letters),
 
 ### Network isolation and egress governance
 
-The hosted agent's default-deny FQDN egress policy (`egress-<env>`, `EGRESS_MODE=Enforced`) applies with or without
-private networking; `Audit` logs unlisted calls instead of blocking them. This is separate from network isolation:
-setting `ENABLE_PRIVATE_NETWORKING=true` deploys `vnet-<env>` (`10.40.0.0/16`) with three subnets (`snet-aca /23`
-internal Container Apps, `snet-agent /24` VNet-injected hosted-agent sandboxes, `snet-pe /24` Private Endpoints for
-Foundry and Table Storage), Private DNS Zones, and a static-IP NAT Gateway (`nat-<env>`). See
-[private-networking.md](private-networking.md) for trade-offs and production hardening (e.g., Service Bus Premium
-private endpoints). Egress limits destinations; it does not authorize business actions.
+The hosted agent's outbound policy applies with or without private networking. `EGRESS_MODE=Enforced` blocks
+requests to hosts outside the allowlist; `Audit` logs them instead. This controls where the agent can connect, not
+what it can do. See [the network diagram](#l2--network-flow--isolation-options) and the
+[private networking guide](private-networking.md) for what the templates deploy and what still uses public endpoints.
 
 ### Observability, auditability, and operations
 
