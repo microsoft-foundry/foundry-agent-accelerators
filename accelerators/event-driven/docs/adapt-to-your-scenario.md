@@ -96,7 +96,7 @@ By hand:
    and one matched pair, then add the matching rows to `evals/dataset.jsonl`.
 7. **Verify** with `python -m pytest -q tests/test_scenarios.py` (pack contract plus swap round trip), then
    `python scripts/select_scenario.py <pack>`, `python -m pytest -q tests` and `python evals/run_evals.py`. Then run
-   `azd provision && azd deploy --all` in a new environment and `python evals/run_evals.py --live`.
+   `azd up` in a new environment and `python evals/run_evals.py --live`.
 
 ## Connecting to a real system of record
 
