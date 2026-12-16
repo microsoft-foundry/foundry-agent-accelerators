@@ -1,8 +1,6 @@
-fastapi==0.162.5; python_version < "3.11"
-fastapi==0.168.0; python_version >= "3.11"
+fastapi==0.168.0
 starlette>=1.10.0
-uvicorn[standard]==0.54.0; python_version < "3.11"
-uvicorn[standard]==0.56.0; python_version >= "3.11"
+uvicorn[standard]==0.56.0
 httpx==0.29.0
 azure-identity>=1.27.1
 azure-data-tables>=12.7.0
