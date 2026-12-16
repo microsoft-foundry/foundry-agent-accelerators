@@ -223,7 +223,7 @@ azd provision egress --preview
 - This repository does not run automated Azure deployments. The [original deploy workflow](../.github/workflows/deploy.yml)
   remains in the accelerator folder for reference; GitHub does not run nested workflows. It shows how to pin azd
   1.40.2 and `azure.ai.agents` 1.3.1, run `azd up --no-prompt` after OIDC sign-in, and require the live smoke eval.
-  Use the local `azd` commands in this guide. See [repository setup](../../../.github/README.md) before enabling
+  Use the local `azd` commands in this guide. See [repository setup](../../../.github/repository-setup.md) before enabling
   deployment automation.
 
 ## Multiple environments
