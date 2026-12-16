@@ -22,7 +22,7 @@ high-stakes or adverse outcomes to **human approvers**, and streams telemetry to
 
 <a href="diagrams/architecture-l0-context.png"><img alt="L0 System Context: Source systems and Operator Console feed the Event-Driven Agent Platform on Microsoft Azure (Pointer Event Backbone, Microsoft Foundry Hosted Agent, System-of-Record Enforcement API), with Human Approvers for high-stakes decisions and Azure Monitor for audit" src="diagrams/architecture-l0-context.png" width="100%"></a>
 
-<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fcoreai-microsoft%2Ffoundry-event-driven-agent-accelerator%2Fmain%2Fdocs%2Fdiagrams%2Farchitecture-l0-context.drawio) · [source (.drawio)](diagrams/architecture-l0-context.drawio)</sub>
+<sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l0-context.drawio)</sub>
 
 ### L1 — Logical Architecture
 
@@ -33,7 +33,7 @@ Runtime** (Routine, LangGraph agent, model, grounding, and reminders), and **Obs
 
 <a href="diagrams/architecture-l1-logical.png"><img alt="L1 Logical Architecture: Intake and humans, Event Grid and Service Bus with dual DLQs, Enforcement API with dispatcher and SLA sweeper, an optional adopter-managed shared write gate, Microsoft Foundry runtime with routine, LangGraph hosted agent, model, grounding and reminders, and Azure Monitor observability" src="diagrams/architecture-l1-logical.png" width="100%"></a>
 
-<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fcoreai-microsoft%2Ffoundry-event-driven-agent-accelerator%2Fmain%2Fdocs%2Fdiagrams%2Farchitecture-l1-logical.drawio) · [source (.drawio)](diagrams/architecture-l1-logical.drawio)</sub>
+<sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l1-logical.drawio)</sub>
 
 | Component | Azure resource | Code | Architectural role |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Azure Cost Management.
 
 <a href="diagrams/architecture-l2-deployment.png"><img alt="L2 Azure Deployment: The System-of-Record API publishes pointer events to Event Grid and Service Bus. The Event Dispatcher, running in the same Container App, receives them and calls the Foundry routine. Hosted agents read and propose writes through the API. The diagram also shows identities, storage, dead-letter paths, grounding, observability, and the optional shared action gate." src="diagrams/architecture-l2-deployment.png" width="100%"></a>
 
-<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fmicrosoft-foundry%2Ffoundry-agent-accelerators%2Fmain%2Faccelerators%2Fevent-driven%2Fdocs%2Fdiagrams%2Farchitecture-l2-deployment.drawio) · [source (.drawio)](diagrams/architecture-l2-deployment.drawio)</sub>
+<sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l2-deployment.drawio)</sub>
 
 ### L2 — Network Flow & Isolation Options
 
@@ -90,7 +90,7 @@ today and the steps to harden it to the fully private topology.
 
 <a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options: In both the Entra-only public and private network layouts, the System-of-Record API publishes to Event Grid and the in-process Event Dispatcher receives from Service Bus and dispatches the Foundry routine. The private layout adds VNet subnets, private endpoints, private DNS, and a NAT gateway for control-plane egress, with Event Grid dead-letter storage as the backbone exception." src="diagrams/architecture-l2-network.png" width="100%"></a>
 
-<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fmicrosoft-foundry%2Ffoundry-agent-accelerators%2Fmain%2Faccelerators%2Fevent-driven%2Fdocs%2Fdiagrams%2Farchitecture-l2-network.drawio) · [source (.drawio)](diagrams/architecture-l2-network.drawio)</sub>
+<sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l2-network.drawio)</sub>
 
 ### Optional shared action gate
 
@@ -116,7 +116,7 @@ agent always fetches current state directly from the system of record under its 
 
 <a href="diagrams/architecture-dataflow.png"><img alt="End-to-End Dataflow: steps 1 to 7 from intake, pointer CloudEvent, Service Bus, dispatcher lease, hosted agent context and LangGraph reasoning, idempotent API enforcement and audit; step 8 human approval loop; step 9 follow-up diary reminder loop; step 10 Event Grid DLQ, Service Bus DLQ, and SLA sweeper backstops" src="diagrams/architecture-dataflow.png" width="100%"></a>
 
-<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fcoreai-microsoft%2Ffoundry-event-driven-agent-accelerator%2Fmain%2Fdocs%2Fdiagrams%2Farchitecture-dataflow.drawio) · [source (.drawio)](diagrams/architecture-dataflow.drawio)</sub>
+<sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-dataflow.drawio)</sub>
 
 ### Primary path (Steps 1–7)
 

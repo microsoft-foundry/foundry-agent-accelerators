@@ -20,7 +20,7 @@ submit the action without waiting for approval, but the API still checks the cur
 
 <a href="diagrams/architecture-l1-logical.png"><img alt="L1 Logical Architecture: A pointer event starts a hosted agent; the agent reads context, the system of record enforces writes, and humans review exceptions" src="diagrams/architecture-l1-logical.png" width="100%"></a>
 
-<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fcoreai-microsoft%2Ffoundry-event-driven-agent-accelerator%2Fmain%2Fdocs%2Fdiagrams%2Farchitecture-l1-logical.drawio) · [source (.drawio)](diagrams/architecture-l1-logical.drawio)</sub>
+<sub>Click image to enlarge · [source (.drawio)](diagrams/architecture-l1-logical.drawio)</sub>
 
 ## Design principles that carry over
 
