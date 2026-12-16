@@ -1,0 +1,484 @@
+<mxfile host="app.diagrams.net" modified="2026-12-15T00:00:00.000Z" agent="GitHub Copilot" version="24.7.17" type="device">
+  <diagram id="l2-network" name="L2 Network Flow &amp; Isolation Options">
+    <mxGraphModel dx="1680" dy="1140" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="1140" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="bg" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1680" height="1140" as="geometry" />
+        </mxCell>
+
+        <!-- Header -->
+        <mxCell id="title" value="L2 — Network Flow &amp; Isolation Options" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=20;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="25" y="14" width="640" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Comparing Default (Public, Entra-Only) vs. Private Networking (ENABLE_PRIVATE_NETWORKING=true). Local/key auth is disabled on deployed services in both modes." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="25" y="44" width="1040" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Legend pills top-right -->
+        <mxCell id="leg_pub" value="Public Entra HTTPS" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.4;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="1115" y="20" width="155" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_priv" value="Private VNet / Private Link" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#0078D4;strokeWidth=1.5;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="1282" y="20" width="192" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_opt" value="Dashed = Optional" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=1.4;dashed=1;fontFamily=Segoe UI;fontSize=10.5;fontStyle=1;fontColor=#0369A1;" vertex="1" parent="1">
+          <mxGeometry x="1486" y="20" width="168" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- ============================================================ -->
+        <!-- LEFT PANEL: DEFAULT (PUBLIC, ENTRA-ONLY)                     -->
+        <!-- ============================================================ -->
+        <mxCell id="p_pub" value="Option 1: Default — Public Endpoints (Entra-Only, Local Auth Disabled)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FAFCFF;strokeColor=#64748B;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontFamily=Segoe UI;fontSize=13;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="25" y="80" width="740" height="912" as="geometry" />
+        </mxCell>
+
+        <!-- External Callers -->
+        <mxCell id="pub_src" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="45" y="124" width="700" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_src" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Browser.svg;" vertex="1" parent="1">
+          <mxGeometry x="62" y="144" width="38" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_src" value="&lt;b&gt;Source Systems &amp;amp; Operator Console&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Submit records, review approvals, and inspect audit over public HTTPS with Microsoft Entra ID (&lt;code&gt;admin&lt;/code&gt; / caller roles)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="112" y="132" width="618" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Core Runtime: API + Foundry -->
+        <mxCell id="pub_app" value="&lt;b&gt;Container App&lt;/b&gt; &lt;code&gt;ca-&amp;lt;env&amp;gt;-api&lt;/code&gt; · Consumption" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#0078D4;strokeWidth=1.6;align=left;verticalAlign=top;spacingLeft=38;spacingTop=7;fontFamily=Segoe UI;fontSize=11;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="72" y="222" width="300" height="154" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_api" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/other/Worker_Container_App.svg;" vertex="1" parent="pub_app">
+          <mxGeometry x="10" y="6" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="pub_api" value="&lt;b&gt;System-of-Record API&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Public HTTPS ingress (Entra auth required)&lt;br&gt;Publishes pointer events via shared managed identity&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.2;align=left;spacingLeft=10;fontFamily=Segoe UI;fontSize=11;fontColor=#0F172A;" vertex="1" parent="pub_app">
+          <mxGeometry x="12" y="34" width="276" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="pub_disp" value="&lt;b&gt;Event Dispatcher&lt;/b&gt; (in-process)&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Receives events and dispatches the Foundry routine&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#0F766E;strokeWidth=1.2;align=left;spacingLeft=10;fontFamily=Segoe UI;fontSize=11;fontColor=#0F172A;" vertex="1" parent="pub_app">
+          <mxGeometry x="12" y="100" width="276" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pub_fnd" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=1.6;" vertex="1" parent="1">
+          <mxGeometry x="418" y="408" width="306" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_fnd" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/AI_Foundry.svg;" vertex="1" parent="1">
+          <mxGeometry x="428" y="450" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_fnd" value="&lt;b&gt;Microsoft Foundry&lt;/b&gt; &lt;code&gt;ai-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;• &lt;b&gt;Public data plane&lt;/b&gt; (Entra auth only)&lt;br&gt;• Project &lt;code&gt;proj-&amp;lt;env&amp;gt;&lt;/code&gt;, Routine &lt;code&gt;rt-triage&lt;/code&gt;&lt;br&gt;• Model &lt;code&gt;gpt-4.1-mini&lt;/code&gt; &amp;amp; Reminder Toolbox&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="470" y="416" width="248" height="106" as="geometry" />
+        </mxCell>
+
+        <!-- Data + MS-Managed Agent Sandboxes -->
+        <mxCell id="pub_st" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="72" y="408" width="300" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_st" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/storage/Storage_Accounts.svg;" vertex="1" parent="1">
+          <mxGeometry x="82" y="448" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_st" value="&lt;b&gt;Table Storage&lt;/b&gt; &lt;code&gt;st&amp;lt;env&amp;gt;&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;• &lt;b&gt;Public endpoint&lt;/b&gt;, Entra-only (shared key off)&lt;br&gt;• Records, leases, idempotency &amp;amp; audit&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="124" y="418" width="242" height="98" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pub_sbx" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="418" y="242" width="306" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_sbx" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Agent_Service.svg;" vertex="1" parent="1">
+          <mxGeometry x="428" y="282" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_sbx" value="&lt;b&gt;Hosted Agent Sandboxes&lt;/b&gt; (MS-Managed)&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;• Microsoft-managed compute (no VNet)&lt;br&gt;• Default-deny FQDN egress policy&lt;br&gt;• Calls API over public HTTPS (Entra Agent ID)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="470" y="250" width="248" height="102" as="geometry" />
+        </mxCell>
+
+        <!-- Event Backbone & ACR (all Public Entra-only) -->
+        <mxCell id="pub_eg" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#0F766E;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="72" y="568" width="300" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_eg" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Event_Grid_Topics.svg;" vertex="1" parent="1">
+          <mxGeometry x="82" y="596" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_eg" value="&lt;b&gt;Event Grid Topic&lt;/b&gt; &lt;code&gt;egt-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Public endpoint (Entra MI) · pushes to Service Bus&lt;br&gt;on Microsoft backbone&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="124" y="576" width="242" height="76" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pub_dlq" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="418" y="568" width="306" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_dlq" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/storage/Storage_Accounts.svg;" vertex="1" parent="1">
+          <mxGeometry x="428" y="596" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_dlq" value="&lt;b&gt;Event Grid DLQ Storage&lt;/b&gt; &lt;code&gt;stdlq&amp;lt;env&amp;gt;&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#7F1D1D&quot; style=&quot;font-size:10px&quot;&gt;Public endpoint · default-deny firewall +&lt;br&gt;trusted Azure services bypass (Entra MI)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="470" y="576" width="248" height="76" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pub_sb" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#0F766E;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="72" y="694" width="300" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_sb" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/integration/Service_Bus.svg;" vertex="1" parent="1">
+          <mxGeometry x="82" y="720" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_sb" value="&lt;b&gt;Service Bus Standard&lt;/b&gt; &lt;code&gt;sb-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Public endpoint (local auth disabled)&lt;br&gt;Queue &lt;code&gt;triage-events&lt;/code&gt; + Service Bus DLQ&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="124" y="702" width="242" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pub_acr" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="418" y="694" width="306" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_acr" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/containers/Container_Registries.svg;" vertex="1" parent="1">
+          <mxGeometry x="428" y="720" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_acr" value="&lt;b&gt;Container Registry&lt;/b&gt; &lt;code&gt;cr&amp;lt;env&amp;gt;&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Public endpoint · &lt;code&gt;adminUserEnabled=false&lt;/code&gt;&lt;br&gt;Image pulled via &lt;code&gt;id-&amp;lt;env&amp;gt;-api&lt;/code&gt; (&lt;code&gt;AcrPull&lt;/code&gt;)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="470" y="702" width="248" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- Optional Foundry IQ -->
+        <mxCell id="pub_iq" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=1.4;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="72" y="812" width="652" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pub_iq" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/app_services/Search_Services.svg;" vertex="1" parent="1">
+          <mxGeometry x="86" y="834" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pub_iq" value="&lt;b&gt;Optional: Azure AI Search&lt;/b&gt; &lt;code&gt;srch-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt; (&lt;code&gt;groundingMode=foundry-iq&lt;/code&gt;)&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Public endpoint, local auth disabled · called by Foundry via Managed Identity / &lt;code&gt;AgenticIdentityToken&lt;/code&gt; (MCP)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="136" y="822" width="576" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Left panel summary pill -->
+        <mxCell id="pub_note" value="&lt;b&gt;Default posture:&lt;/b&gt; Zero VNet overhead; every service enforces Microsoft Entra ID / Managed Identity with local keys disabled." style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#CBD5E1;strokeWidth=1;align=left;spacingLeft=12;fontFamily=Segoe UI;fontSize=10.5;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="72" y="914" width="652" height="54" as="geometry" />
+        </mxCell>
+
+        <!-- LEFT PANEL CONNECTORS -->
+        <mxCell id="e_pub_src_api" value="HTTPS / Entra" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#334155;labelBackgroundColor=#FAFCFF;exitX=0.02;exitY=1;entryX=0;entryY=0.2;" edge="1" parent="1" source="pub_src" target="pub_api">
+          <mxGeometry x="-0.6" y="8" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="59" y="268" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pub_disp_fnd" value="Dispatch" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6D28D9;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#FAFCFF;exitX=1;exitY=0.5;entryX=0;entryY=0.32;" edge="1" parent="1" source="pub_disp" target="pub_fnd">
+          <mxGeometry x="-0.72" y="12" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="403" y="343" />
+              <mxPoint x="403" y="447" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pub_fnd_sbx" value="Invoke" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6D28D9;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#FAFCFF;" edge="1" parent="1" source="pub_fnd" target="pub_sbx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pub_sbx_api" value="Public HTTPS" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0078D4;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#005A9E;labelBackgroundColor=#FAFCFF;exitX=0;exitY=0.32;entryX=1;entryY=0.41;" edge="1" parent="1" source="pub_sbx" target="pub_api">
+          <mxGeometry y="-13" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pub_api_st" value="MI" style="edgeStyle=orthogonalEdgeStyle;jumpStyle=arc;jumpSize=5;html=1;strokeColor=#0078D4;strokeWidth=1.4;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#005A9E;labelBackgroundColor=#FAFCFF;exitX=1;exitY=0.85;entryX=1;entryY=0.5;" edge="1" parent="1" source="pub_api" target="pub_st">
+          <mxGeometry x="0.76" y="10" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="392" y="305" />
+              <mxPoint x="392" y="467" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pub_api_eg" value="Publish" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0F766E;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=8.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#FAFCFF;exitX=0;exitY=0.72;entryX=0;entryY=0.5;" edge="1" parent="1" source="pub_api" target="pub_eg">
+          <mxGeometry x="-0.35" y="32" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="42" y="298" />
+              <mxPoint x="42" y="614" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pub_sb_disp" value="Receive" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0F766E;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=8.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#FAFCFF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="pub_sb" target="pub_disp">
+          <mxGeometry x="-0.65" y="-34" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="56" y="738" />
+              <mxPoint x="56" y="343" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pub_eg_sb" value="Push (MI)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0F766E;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#FAFCFF;" edge="1" parent="1" source="pub_eg" target="pub_sb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pub_eg_dlq" value="Fail" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DC2626;strokeWidth=1.3;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#B91C1C;labelBackgroundColor=#FAFCFF;" edge="1" parent="1" source="pub_eg" target="pub_dlq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pub_app_acr" value="AcrPull" style="edgeStyle=orthogonalEdgeStyle;jumpStyle=arc;jumpSize=5;html=1;strokeColor=#475569;strokeWidth=1.3;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9;fontStyle=1;fontColor=#334155;labelBackgroundColor=#FAFCFF;exitX=0.95;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="pub_app" target="pub_acr">
+          <mxGeometry x="0.62" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="357" y="384" />
+              <mxPoint x="384" y="384" />
+              <mxPoint x="384" y="738" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pub_fnd_iq" value="MCP (MI)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0284C7;strokeWidth=1.4;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9;fontStyle=1;fontColor=#0369A1;labelBackgroundColor=#FAFCFF;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="pub_fnd" target="pub_iq">
+          <mxGeometry x="0.35" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="746" y="469" />
+              <mxPoint x="746" y="853" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ============================================================ -->
+        <!-- RIGHT PANEL: FULLY PRIVATE NETWORKING                        -->
+        <!-- ============================================================ -->
+        <mxCell id="p_priv" value="Option 2: Fully Private Networking — Zero Public Data-Plane Endpoints" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#F0F6FF;strokeColor=#0078D4;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontFamily=Segoe UI;fontSize=13;fontStyle=1;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="790" y="80" width="865" height="912" as="geometry" />
+        </mxCell>
+
+        <!-- Top access notes -->
+        <mxCell id="priv_ops" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="810" y="122" width="825" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="i_priv_ops" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/general/Browser.svg;" vertex="1" parent="1">
+          <mxGeometry x="826" y="140" width="36" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_priv_ops" value="&lt;b&gt;Source Systems &amp;amp; Operator Console&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10.5px&quot;&gt;Submit records, approve routes, and query private App Insights from inside the VNet (VPN, Bastion, jump box, or VNet peering)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=11;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="874" y="128" width="746" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- VNet Boundary -->
+        <mxCell id="vnet_box" value="VNet: vnet-&amp;lt;env&amp;gt;  (10.40.0.0/16)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.8;verticalAlign=top;align=left;spacingLeft=44;spacingTop=10;fontFamily=Segoe UI;fontSize=12;fontStyle=1;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="810" y="214" width="825" height="638" as="geometry" />
+        </mxCell>
+        <mxCell id="i_vnet" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Virtual_Networks.svg;" vertex="1" parent="1">
+          <mxGeometry x="822" y="220" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- Subnet: snet-aca /23 -->
+        <mxCell id="snet_aca" value="snet-aca (10.40.2.0/23) — Internal Container Apps" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#0078D4;strokeWidth=1.4;verticalAlign=top;align=left;spacingLeft=34;spacingTop=8;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="828" y="254" width="370" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="i_snet_aca" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Subnet.svg;" vertex="1" parent="1">
+          <mxGeometry x="837" y="260" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="priv_app" value="&lt;b&gt;Container App&lt;/b&gt; &lt;code&gt;ca-&amp;lt;env&amp;gt;-api&lt;/code&gt; · outbound via Private Link" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#0078D4;strokeWidth=1.6;align=left;verticalAlign=top;spacingLeft=38;spacingTop=7;fontFamily=Segoe UI;fontSize=11;fontColor=#005A9E;" vertex="1" parent="1">
+          <mxGeometry x="842" y="290" width="342" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="i_priv_api" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/other/Worker_Container_App.svg;" vertex="1" parent="priv_app">
+          <mxGeometry x="10" y="5" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="priv_api" value="&lt;b&gt;System-of-Record API&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Internal-only VNet ingress (no public IP)&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.2;align=left;spacingLeft=10;fontFamily=Segoe UI;fontSize=11;fontColor=#0F172A;" vertex="1" parent="priv_app">
+          <mxGeometry x="12" y="30" width="318" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="priv_disp" value="&lt;b&gt;Event Dispatcher&lt;/b&gt; (in-process)&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Receives events and dispatches the Foundry routine&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#0F766E;strokeWidth=1.2;align=left;spacingLeft=10;fontFamily=Segoe UI;fontSize=11;fontColor=#0F172A;" vertex="1" parent="priv_app">
+          <mxGeometry x="12" y="69" width="318" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Subnet: snet-agent /24 -->
+        <mxCell id="snet_agt" value="snet-agent (10.40.0.0/24) — Hosted Agents (immutable)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#6D28D9;strokeWidth=1.4;verticalAlign=top;align=left;spacingLeft=34;spacingTop=8;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#5B21B6;" vertex="1" parent="1">
+          <mxGeometry x="1246" y="254" width="370" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="i_snet_agt" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Subnet.svg;" vertex="1" parent="1">
+          <mxGeometry x="1255" y="260" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="priv_sbx" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.6;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="290" width="342" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="i_priv_sbx" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Agent_Service.svg;" vertex="1" parent="1">
+          <mxGeometry x="1272" y="326" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l_priv_sbx" value="&lt;b&gt;Hosted Agent Sandboxes&lt;/b&gt; (&lt;code&gt;networkInjections&lt;/code&gt;)&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;• &lt;b&gt;VNet-injected&lt;/b&gt; into &lt;code&gt;snet-agent&lt;/code&gt; (CIDR immutable)&lt;br&gt;• Calls internal API privately over VNet&lt;br&gt;• Calls Foundry / model &amp;amp; OTel via &lt;b&gt;Private Link&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1318" y="296" width="278" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Subnet: snet-pe /24 (Full-width, all 6 Private Endpoints) -->
+        <mxCell id="snet_pe" value="snet-pe (10.40.1.0/24) — Private Endpoints (public access off)" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=34;spacingTop=8;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#0369A1;" vertex="1" parent="1">
+          <mxGeometry x="828" y="446" width="788" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="i_snet_pe" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Subnet.svg;" vertex="1" parent="1">
+          <mxGeometry x="837" y="452" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- PE Row 1: Foundry PE + Table Storage PE -->
+        <mxCell id="pe_ai" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="844" y="482" width="356" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pe_ai" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Private_Endpoint.svg;" vertex="1" parent="1">
+          <mxGeometry x="854" y="498" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pe_ai" value="&lt;b&gt;Foundry PE&lt;/b&gt; &lt;code&gt;pe-ai-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Foundry data plane, routines &amp;amp; &lt;code&gt;gpt-4.1-mini&lt;/code&gt; model&lt;br&gt;Public access &lt;b&gt;Disabled&lt;/b&gt; (Entra ID / MI)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="894" y="486" width="298" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pe_st" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="1244" y="482" width="356" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pe_st" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Private_Endpoint.svg;" vertex="1" parent="1">
+          <mxGeometry x="1254" y="498" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pe_st" value="&lt;b&gt;Table Storage PE&lt;/b&gt; &lt;code&gt;pe-st&amp;lt;env&amp;gt;&amp;lt;tok&amp;gt;-table&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Records, leases, idempotency &amp;amp; audit (&lt;code&gt;st&amp;lt;env&amp;gt;&amp;lt;tok&amp;gt;&lt;/code&gt;)&lt;br&gt;Public access &lt;b&gt;Disabled&lt;/b&gt; (shared key off)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1294" y="486" width="298" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- PE Row 2: Event Grid PE -> Service Bus Premium PE -->
+        <mxCell id="pe_eg" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#0F766E;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="844" y="560" width="356" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pe_eg" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Private_Endpoint.svg;" vertex="1" parent="1">
+          <mxGeometry x="854" y="576" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pe_eg" value="&lt;b&gt;Event Grid PE&lt;/b&gt; &lt;code&gt;pe-egt-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Private VNet publish from API (Entra MI)&lt;br&gt;Pushes to Service Bus on Microsoft backbone&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="894" y="564" width="298" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pe_sb" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#0F766E;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="1244" y="560" width="356" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pe_sb" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Private_Endpoint.svg;" vertex="1" parent="1">
+          <mxGeometry x="1254" y="576" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pe_sb" value="&lt;b&gt;Service Bus Premium PE&lt;/b&gt; &lt;code&gt;pe-sb-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Queue &lt;code&gt;triage-events&lt;/code&gt; + SB DLQ · Private receive&lt;br&gt;Premium SKU · Public access &lt;b&gt;Disabled&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1294" y="564" width="298" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- PE Row 3: ACR Premium PE + AI Search / AMPLS PE -->
+        <mxCell id="pe_acr" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="844" y="638" width="356" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pe_acr" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Private_Endpoint.svg;" vertex="1" parent="1">
+          <mxGeometry x="854" y="653" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pe_acr" value="&lt;b&gt;Container Registry Premium PE&lt;/b&gt; &lt;code&gt;pe-cr-&amp;lt;env&amp;gt;&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;Private &lt;code&gt;AcrPull&lt;/code&gt; (MI) · &lt;code&gt;adminUserEnabled=false&lt;/code&gt;&lt;br&gt;Public access &lt;b&gt;Disabled&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="894" y="642" width="298" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pe_obs_iq" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=1.3;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="1244" y="638" width="356" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="i_pe_obs_iq" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Private_Endpoint.svg;" vertex="1" parent="1">
+          <mxGeometry x="1254" y="653" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pe_obs_iq" value="&lt;b&gt;AMPLS PE &amp;amp; Optional AI Search PE&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:10px&quot;&gt;• &lt;code&gt;pe-ampls-&amp;lt;env&amp;gt;&lt;/code&gt;: Private App Insights &amp;amp; Log Analytics&lt;br&gt;• &lt;code&gt;pe-srch-&amp;lt;env&amp;gt;&lt;/code&gt; + Foundry shared PL (Foundry IQ)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1294" y="642" width="298" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- Bottom Row inside VNet: Private DNS + Minimal NAT / Firewall Egress -->
+        <mxCell id="priv_dns" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#0078D4;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="828" y="740" width="424" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="i_priv_dns" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/DNS_Zones.svg;" vertex="1" parent="1">
+          <mxGeometry x="840" y="768" width="38" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="l_priv_dns" value="&lt;b&gt;Private DNS Zones&lt;/b&gt; (linked to VNet)&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:9.8px&quot;&gt;• &lt;code&gt;services.ai&lt;/code&gt; · &lt;code&gt;openai&lt;/code&gt; · &lt;code&gt;cognitiveservices&lt;/code&gt; · &lt;code&gt;table&lt;/code&gt;&lt;br&gt;• &lt;code&gt;eventgrid&lt;/code&gt; · &lt;code&gt;servicebus&lt;/code&gt; · &lt;code&gt;azurecr.io&lt;/code&gt; · &lt;code&gt;search&lt;/code&gt;&lt;br&gt;• &lt;code&gt;monitor / opinsights&lt;/code&gt; (AMPLS) · Internal ACA zone&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="886" y="744" width="358" height="88" as="geometry" />
+        </mxCell>
+
+        <mxCell id="priv_nat" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#0078D4;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="1268" y="740" width="348" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="i_priv_nat" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/NAT.svg;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="752" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="i_priv_pip" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/networking/Public_IP_Addresses.svg;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="790" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="l_priv_nat" value="&lt;b&gt;NAT Gateway / Control-Plane Egress&lt;/b&gt;&lt;br&gt;&lt;code&gt;nat-&amp;lt;env&amp;gt;&lt;/code&gt; + &lt;code&gt;pip-&amp;lt;env&amp;gt;-nat&lt;/code&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot; style=&quot;font-size:9.8px&quot;&gt;Entra ID token &amp;amp; Azure control-plane egress only&lt;br&gt;(optional Azure Firewall for strict FQDN control)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1322" y="744" width="286" height="88" as="geometry" />
+        </mxCell>
+
+        <!-- Azure Platform Exception Box below VNet (Event Grid DLQ only) -->
+        <mxCell id="z_rem" value="Azure Platform Exception (Microsoft Backbone Only — No Public Data Plane)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontFamily=Segoe UI;fontSize=11;fontStyle=1;fontColor=#92400E;" vertex="1" parent="1">
+          <mxGeometry x="810" y="874" width="825" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rem_dlq" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="828" y="906" width="788" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="i_rem_dlq" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/storage/Storage_Accounts.svg;" vertex="1" parent="1">
+          <mxGeometry x="842" y="916" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="l_rem_dlq" value="&lt;b&gt;Event Grid DLQ Storage&lt;/b&gt; &lt;code&gt;stdlq&amp;lt;env&amp;gt;&amp;lt;tok&amp;gt;&lt;/code&gt; — Dedicated Blob account · &lt;b&gt;default-deny firewall + trusted Azure services bypass&lt;/b&gt; (required by Event Grid DLQ; shared keys &amp;amp; anonymous access disabled; isolated from private Table Storage)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="886" y="910" width="718" height="46" as="geometry" />
+        </mxCell>
+
+        <!-- RIGHT PANEL CONNECTORS -->
+        <mxCell id="e_priv_ops_vnet" value="VPN / Bastion / VNet peering" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0078D4;strokeWidth=1.4;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#005A9E;labelBackgroundColor=#F0F6FF;exitX=0.36;exitY=1;entryX=0.76;entryY=0;" edge="1" parent="1" source="priv_ops" target="snet_aca">
+          <mxGeometry x="-0.65" relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_priv_sbx_api" value="Private API" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0078D4;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#005A9E;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.415;entryX=1;entryY=0.5;" edge="1" parent="1" source="priv_sbx" target="priv_api">
+          <mxGeometry y="-12" relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_priv_api_eg" value="Publish" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0F766E;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0;entryY=0.32;" edge="1" parent="1" source="priv_api" target="pe_eg">
+          <mxGeometry x="-0.22" y="19" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="835" y="336" />
+              <mxPoint x="835" y="581" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_priv_disp_fnd" value="Dispatch" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6D28D9;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.32;entryX=1;entryY=0.43;" edge="1" parent="1" source="priv_disp" target="pe_ai">
+          <mxGeometry x="0.03" y="-25" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1208" y="370" />
+              <mxPoint x="1208" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_priv_sb_disp" value="Receive" style="edgeStyle=orthogonalEdgeStyle;jumpStyle=arc;jumpSize=5;html=1;strokeColor=#0F766E;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.28;entryX=1;entryY=0.77;" edge="1" parent="1" source="pe_sb" target="priv_disp">
+          <mxGeometry x="-0.47" y="24" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1233" y="578" />
+              <mxPoint x="1233" y="386" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_priv_agt_pe" value="Private Link (Foundry / Model)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6D28D9;strokeWidth=1.7;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9.5;fontStyle=1;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.765;entryY=0;" edge="1" parent="1" source="snet_agt" target="snet_pe">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_pe_eg_sb" value="Push (MI)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0F766E;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=8.5;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#F0F9FF;exitX=1;exitY=0.7;entryX=0;entryY=0.7;" edge="1" parent="1" source="pe_eg" target="pe_sb">
+          <mxGeometry y="-12" relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_priv_dns_pe" value="Private DNS Resolution" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0284C7;strokeWidth=1.3;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=9;fontStyle=1;fontColor=#0369A1;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;entryX=0.27;entryY=1;" edge="1" parent="1" source="priv_dns" target="snet_pe">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_pe_eg_dlq" value="Fail&lt;br&gt;(backbone)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DC2626;strokeWidth=1.3;dashed=1;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=8.5;fontStyle=1;fontColor=#B91C1C;labelBackgroundColor=#F0F6FF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="pe_eg" target="rem_dlq">
+          <mxGeometry x="0.62" y="26" relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="818" y="593" />
+              <mxPoint x="818" y="933" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ============================================================ -->
+        <!-- BOTTOM SHARED STRIP: OBSERVABILITY                           -->
+        <!-- ============================================================ -->
+        <mxCell id="z_obs" value="Observability (Option 1: Public Entra Ingestion · Option 2: Private Ingestion &amp; Query via AMPLS PE)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontFamily=Segoe UI;fontSize=12;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="25" y="1014" width="1630" height="106" as="geometry" />
+        </mxCell>
+
+        <mxCell id="obs_appi" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="45" y="1050" width="775" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="i_obs_appi" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Application_Insights.svg;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1061" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="l_obs_appi" value="&lt;b&gt;Application Insights&lt;/b&gt; &lt;code&gt;appi-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt; — Entra-auth OTel traces from API &amp;amp; Hosted Agent (Option 2: private via &lt;code&gt;pe-ampls-&amp;lt;env&amp;gt;&lt;/code&gt;; queried from inside VNet)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="104" y="1055" width="706" height="44" as="geometry" />
+        </mxCell>
+
+        <mxCell id="obs_law" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="845" y="1050" width="790" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="i_obs_law" value="" style="shape=image;html=1;aspect=fixed;image=img/lib/azure2/management_governance/Log_Analytics_Workspaces.svg;" vertex="1" parent="1">
+          <mxGeometry x="860" y="1061" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="l_obs_law" value="&lt;b&gt;Log Analytics&lt;/b&gt; &lt;code&gt;log-&amp;lt;env&amp;gt;-&amp;lt;tok&amp;gt;&lt;/code&gt; + &lt;b&gt;Operations Workbook &amp;amp; Alerts&lt;/b&gt; — Container Apps diagnostic logs, DLQ metrics, and Azure Monitor alerts." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=10.5;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="904" y="1055" width="720" height="44" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
