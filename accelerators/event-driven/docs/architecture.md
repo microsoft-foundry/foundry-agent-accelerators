@@ -64,18 +64,33 @@ rather than treating run history as proof of business completion. A direct agent
 a Routine limitation requires it, provided the caller owns invocation integration, identity boundaries, protocol
 handling, and run-to-work-item observability.
 
-### L2 — Azure Deployment & Network Topology
+### L2 — Azure Deployment
 
 Both `infra/bicep/` and `infra/terraform/` deploy identical Azure resources into `rg-<env>`. Local/key auth is
-disabled across all services in favor of Microsoft Entra ID and Managed Identities. The opt-in infrastructure
-modules are **Private Networking** (`ENABLE_PRIVATE_NETWORKING=true`) and **Foundry IQ** (`groundingMode=foundry-iq`).
-The **shared write gate** is an adopter-managed proposal. **Foundry Cost Control** is an optional FinOps policy
-on model requests. Neither is deployed by the templates. See [Enforcing model budgets](cost.md#enforcing-model-budgets)
-for agent and session budgets, per-run limits, and Azure Cost Management.
+disabled across all services in favor of Microsoft Entra ID and Managed Identities. This view maps each L1 logical
+layer to its concrete Azure resources, SKUs, Entra identities/RBAC roles, and optional governance add-ons:
+**Foundry IQ** (`groundingMode=foundry-iq`), **Foundry Cost Control** (optional FinOps policy on model requests,
+not deployed), and the adopter-managed **shared write gate** (not deployed). See
+[Enforcing model budgets](cost.md#enforcing-model-budgets) for agent and session budgets, per-run limits, and
+Azure Cost Management.
 
-<a href="diagrams/architecture-l2-deployment.png"><img alt="L2 Azure Deployment and Network Topology: Resource Group rg-env, optional VNet 10.40.0.0/16 with snet-aca, snet-agent, snet-pe, Private Endpoints, Private DNS zones and NAT Gateway; Microsoft Foundry account, project, model, hosted-agent identity and default-deny egress policy; optional Foundry Cost Control for model spend or tokens and a separate adopter-managed shared write gate; optional Foundry IQ Azure AI Search; Event Grid, Service Bus, Table Storage, dedicated Event Grid DLQ Blob Storage, Container Registry, and Azure Monitor observability" src="diagrams/architecture-l2-deployment.png" width="100%"></a>
+<a href="diagrams/architecture-l2-deployment.png"><img alt="L2 Azure Deployment: External Intake and Humans feeding Resource Group rg-env across System-of-Record and Control Plane (Container Apps API, Managed Identity, Table Storage, Container Registry), Event Backbone (Event Grid, Event Grid DLQ Blob Storage, Service Bus Standard and DLQ), Microsoft Foundry and Grounding (Foundry Project, Routine, Reminder Toolbox, Hosted Agent Sandboxes, Agent Identity, gpt-4.1-mini model, optional Foundry Cost Control, optional Foundry IQ Azure AI Search and Knowledge Base MCP), Azure Monitor Observability, and optional adopter-managed Shared Action Gate" src="diagrams/architecture-l2-deployment.png" width="100%"></a>
 
-<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fcoreai-microsoft%2Ffoundry-event-driven-agent-accelerator%2Fmain%2Fdocs%2Fdiagrams%2Farchitecture-l2-deployment.drawio) · [source (.drawio)](diagrams/architecture-l2-deployment.drawio)</sub>
+<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fmicrosoft-foundry%2Ffoundry-agent-accelerators%2Fmain%2Faccelerators%2Fevent-driven%2Fdocs%2Fdiagrams%2Farchitecture-l2-deployment.drawio) · [source (.drawio)](diagrams/architecture-l2-deployment.drawio)</sub>
+
+### L2 — Network Flow & Isolation Options
+
+Networking is broken out separately to compare the two target topologies side by side: **Option 1 — Default
+(Public, Entra-Only)** with zero VNet overhead, and **Option 2 — Fully Private Networking** with VNet
+`10.40.0.0/16`, VNet-injected agent sandboxes, internal Container Apps ingress, Private Endpoints across all
+data-plane services (Foundry, Table Storage, Event Grid, Service Bus Premium, ACR Premium, AMPLS, and optional AI
+Search), Private DNS, and only the Event Grid DLQ Storage trusted-services backbone exception. See
+[private networking](private-networking.md) for what the shipped `ENABLE_PRIVATE_NETWORKING=true` baseline deploys
+today and the steps to harden it to the fully private topology.
+
+<a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options: Side-by-side comparison of Option 1 Default Public Entra-Only endpoints versus Option 2 Fully Private Networking with VNet 10.40.0.0/16, snet-aca, snet-agent, snet-pe with Foundry, Table Storage, Event Grid, Service Bus Premium, Container Registry Premium, AMPLS and optional AI Search Private Endpoints, Private DNS Zones, NAT Gateway for control-plane egress, Event Grid DLQ Storage backbone exception, and Observability" src="diagrams/architecture-l2-network.png" width="100%"></a>
+
+<sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fmicrosoft-foundry%2Ffoundry-agent-accelerators%2Fmain%2Faccelerators%2Fevent-driven%2Fdocs%2Fdiagrams%2Farchitecture-l2-network.drawio) · [source (.drawio)](diagrams/architecture-l2-network.drawio)</sub>
 
 ### Optional shared action gate
 
