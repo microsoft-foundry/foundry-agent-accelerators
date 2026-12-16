@@ -11,7 +11,7 @@ Switch this repo's infrastructure provider.
    For shared environments, add a remote `backend "azurerm"` block to infra/terraform/providers.tf.
 3. Use a **new** azd environment (`azd env new <name>`) rather than switching an already-provisioned one; the two
    flavors don't share state.
-4. Run `azd provision && azd deploy --all`. The outputs and settings are identical, so the hooks, agent and console work unchanged.
+4. Run `azd up`. The outputs and settings are identical, so the hooks, agent and console work unchanged.
 
 If the user asks to change infrastructure, make the change in BOTH infra/bicep and infra/terraform and run
 `python -m pytest -q tests` (test_repo_invariants checks setting and output parity).
