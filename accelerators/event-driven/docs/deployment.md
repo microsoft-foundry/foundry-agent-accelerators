@@ -9,7 +9,7 @@ Run the commands in this guide from `accelerators/event-driven`, the folder that
 | Azure subscription with **Owner**, or **Contributor + User Access Administrator** (or Role Based Access Control Administrator) | The templates create role assignments for the managed identities. |
 | Quota for the model (default `gpt-4.1-mini` GlobalStandard, 50K TPM) | Check the Foundry portal **Quota** page, or lower `AZURE_AI_MODEL_CAPACITY`. |
 | Azure Developer CLI (`azd`) **1.40.2 or later**, `azure.ai.agents` **1.3.1 or later**, and `azure.ai.routines` **1.0.0 or later** | These are the minimum versions for this quickstart, based on the combination verified with `azd up`. |
-| `az` CLI, Bicep CLI (`az bicep install`) for the default Bicep flavor, Python 3.10+ | Required by the templates and deployment hooks. |
+| `az` CLI, Bicep CLI (`az bicep install`) for the default Bicep flavor, Python 3.11+ | Required by the templates and deployment hooks. |
 | PowerShell 7 (Windows only) | azd launches the Python hooks through `pwsh` on Windows. macOS and Linux use `sh` and need nothing extra. |
 | Terraform 1.9+ (only for the Terraform flavor) | |
 

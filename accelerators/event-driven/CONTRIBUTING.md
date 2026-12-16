@@ -4,6 +4,8 @@ Contributions are welcome: bug fixes, new scenario packs, IaC improvements, docs
 
 ## Setup
 
+Use Python 3.11 or later.
+
 ```powershell
 python -m venv .venv; .venv\Scripts\Activate.ps1      # or: source .venv/bin/activate
 pip install -r requirements-dev.txt
@@ -21,7 +23,7 @@ terraform -chdir=infra/terraform fmt -check
 terraform -chdir=infra/terraform init -backend=false; terraform -chdir=infra/terraform validate
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same checks.
+CI (`.github/workflows/ci.yml`) runs the same checks, including tests and offline evals on Python 3.11 and 3.14.
 
 ## Rules
 
