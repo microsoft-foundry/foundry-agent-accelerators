@@ -4,7 +4,7 @@
 The agent proposes the next step, your system of record enforces the rules, and people own the
 high-stakes decisions.
 
-[Read the pattern](docs/PATTERN.md) · [See it run](#see-it-run) · [Quickstart](#quickstart) ·
+[Read the pattern](docs/pattern.md) · [See it run](#see-it-run) · [Quickstart](#quickstart) ·
 [Adapt it](#adapt-it-to-your-scenario) · [Production path](docs/production-readiness.md)
 
 ## Why this matters
@@ -19,7 +19,7 @@ stay in charge. Compare with your current process: **Are cases assigned or resol
 have fewer steps to do by hand? Do fewer cases need to be sent to a different team?**
 
 If the results support it, let the agent handle routine cases within limits you set. Keep human approval for
-higher-risk actions. The [autonomy ladder](docs/PATTERN.md#24-autonomy-ladder) shows how to make that shift
+higher-risk actions. The [autonomy ladder](docs/pattern.md#autonomy-ladder-earn-authority-one-step-at-a-time) shows how to make that shift
 one step at a time.
 
 ## See it run
@@ -128,7 +128,7 @@ event source, or knowledge base.
 
 | I want to... | Start here |
 |---|---|
-| Decide if the pattern fits | [Pattern](docs/PATTERN.md) and [design decisions](docs/design-decisions.md) |
+| Decide if the pattern fits | [Pattern](docs/pattern.md) and [design decisions](docs/design-decisions.md) |
 | Understand what runs where | [Architecture](docs/architecture.md) and the [event walkthrough](docs/event-walkthrough.md) |
 | Deploy or change settings | [Deployment](docs/deployment.md), [options](docs/options.md), and [troubleshooting](docs/troubleshooting.md) |
 | Change the business behavior | [Customization](docs/customization.md) and [evaluation](docs/evaluation.md) |

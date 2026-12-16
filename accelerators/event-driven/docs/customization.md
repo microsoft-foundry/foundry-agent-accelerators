@@ -79,7 +79,7 @@ Start new lines of business in `handoff`. Move to `agent_driven` only when repre
 reviewed human outcomes and risk sign-off support the delegated authority. The claims demo defaults are
 `auto=agent_driven` and `property=handoff`, not a recommendation to launch a new segment with automatic resolution.
 
-The [presentation-ready autonomy levels](PATTERN.md#24-autonomy-ladder)
+The [presentation-ready autonomy levels](pattern.md#autonomy-ladder-earn-authority-one-step-at-a-time)
 ([SVG for slides](diagrams/05-autonomy-ladder.svg)) distinguish adoption guidance from implemented behavior:
 `handoff` demonstrates L1; `agent_driven` covers both human approval for gated actions (L2) and bounded auto-resolution
 (L3), depending on the case. L0 shadow mode, measured promotion gates and automatic demotion are not implemented.

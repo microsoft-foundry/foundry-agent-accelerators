@@ -43,7 +43,7 @@ see how the agent recommends an action without taking ownership of the business 
 
 ## Get started
 
-1. **Understand the design.** Read the [event-driven pattern](accelerators/event-driven/docs/PATTERN.md)
+1. **Understand the design.** Read the [event-driven pattern](accelerators/event-driven/docs/pattern.md)
    and [architecture](accelerators/event-driven/docs/architecture.md) to see what the agent,
    application, and system of record each own.
 2. **Run the sample.** Follow the [quickstart](accelerators/event-driven/README.md#quickstart) from

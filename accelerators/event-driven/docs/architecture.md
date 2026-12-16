@@ -5,7 +5,7 @@ between **probabilistic judgment** and **deterministic authority**: an event tri
 authorized context, retrieves policy, and proposes a cited route, while the **system-of-record API enforces**
 business rules, limits, permissions, and human approvals.
 
-Use [the pattern](PATTERN.md) to evaluate fit and [design decisions](design-decisions.md) to compare alternatives.
+Use [the pattern](pattern.md) to evaluate fit and [design decisions](design-decisions.md) to compare alternatives.
 This page is organized for solution architects: progressive **L0 → L2 architecture views**, the **end-to-end data
 flow**, **functional considerations**, and **non-functional considerations**.
 
@@ -89,7 +89,7 @@ idempotency. An approval-required deny stays blocked until an explicit human wor
 pending action. Persist and bind that action to the authenticated caller, operation and arguments, record, and
 idempotency key; on continuation, revalidate authorization and current policy/state and reject mismatches or
 duplicate execution. Keep the gate non-bypassable; do not treat an evaluator's verdict as authorization by itself. See
-[layered governance](security.md#layered-governance) and the [vendor-neutral pattern](PATTERN.md#extend-the-pattern-when-agents-share-an-api).
+[layered governance](security.md#layered-governance) and the [vendor-neutral pattern](pattern.md#extend-the-pattern-when-agents-share-an-api).
 
 ---
 
@@ -148,7 +148,8 @@ For state transitions of a single work item, see [04-work-item-lifecycle](diagra
 Prompts guide *judgment*; code enforces *authority*. Every business rule—dollar/risk thresholds, required approvals,
 valid queue transitions, and per-segment autonomy modes—lives in `src/api/rules.py` and `src/api/core/auth.py`. Even
 if the model hallucinates a forbidden route or follows a prompt injection, the API rejects the write with HTTP 403.
-See the [autonomy ladder](PATTERN.md#24-autonomy-ladder) for expanding authority incrementally per queue or segment.
+See the [autonomy ladder](pattern.md#autonomy-ladder-earn-authority-one-step-at-a-time) for expanding authority
+incrementally per queue or segment.
 
 ### Bounded read-only investigation
 
