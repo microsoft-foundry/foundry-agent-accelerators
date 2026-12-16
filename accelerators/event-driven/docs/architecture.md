@@ -74,7 +74,7 @@ not deployed), and the adopter-managed **shared write gate** (not deployed). See
 [Enforcing model budgets](cost.md#enforcing-model-budgets) for agent and session budgets, per-run limits, and
 Azure Cost Management.
 
-<a href="diagrams/architecture-l2-deployment.png"><img alt="L2 Azure Deployment: External Intake and Humans feeding Resource Group rg-env across System-of-Record and Control Plane (Container Apps API, Managed Identity, Table Storage, Container Registry), Event Backbone (Event Grid, Event Grid DLQ Blob Storage, Service Bus Standard and DLQ), Microsoft Foundry and Grounding (Foundry Project, Routine, Reminder Toolbox, Hosted Agent Sandboxes, Agent Identity, gpt-4.1-mini model, optional Foundry Cost Control, optional Foundry IQ Azure AI Search and Knowledge Base MCP), Azure Monitor Observability, and optional adopter-managed Shared Action Gate" src="diagrams/architecture-l2-deployment.png" width="100%"></a>
+<a href="diagrams/architecture-l2-deployment.png"><img alt="L2 Azure Deployment: The System-of-Record API publishes pointer events to Event Grid and Service Bus. The Event Dispatcher, running in the same Container App, receives them and calls the Foundry routine. Hosted agents read and propose writes through the API. The diagram also shows identities, storage, dead-letter paths, grounding, observability, and the optional shared action gate." src="diagrams/architecture-l2-deployment.png" width="100%"></a>
 
 <sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fmicrosoft-foundry%2Ffoundry-agent-accelerators%2Fmain%2Faccelerators%2Fevent-driven%2Fdocs%2Fdiagrams%2Farchitecture-l2-deployment.drawio) · [source (.drawio)](diagrams/architecture-l2-deployment.drawio)</sub>
 
@@ -88,7 +88,7 @@ Search), Private DNS, and only the Event Grid DLQ Storage trusted-services backb
 [private networking](private-networking.md) for what the shipped `ENABLE_PRIVATE_NETWORKING=true` baseline deploys
 today and the steps to harden it to the fully private topology.
 
-<a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options: Side-by-side comparison of Option 1 Default Public Entra-Only endpoints versus Option 2 Fully Private Networking with VNet 10.40.0.0/16, snet-aca, snet-agent, snet-pe with Foundry, Table Storage, Event Grid, Service Bus Premium, Container Registry Premium, AMPLS and optional AI Search Private Endpoints, Private DNS Zones, NAT Gateway for control-plane egress, Event Grid DLQ Storage backbone exception, and Observability" src="diagrams/architecture-l2-network.png" width="100%"></a>
+<a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options: In both the Entra-only public and private network layouts, the System-of-Record API publishes to Event Grid and the in-process Event Dispatcher receives from Service Bus and dispatches the Foundry routine. The private layout adds VNet subnets, private endpoints, private DNS, and a NAT gateway for control-plane egress, with Event Grid dead-letter storage as the backbone exception." src="diagrams/architecture-l2-network.png" width="100%"></a>
 
 <sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fmicrosoft-foundry%2Ffoundry-agent-accelerators%2Fmain%2Faccelerators%2Fevent-driven%2Fdocs%2Fdiagrams%2Farchitecture-l2-network.drawio) · [source (.drawio)](diagrams/architecture-l2-network.drawio)</sub>
 

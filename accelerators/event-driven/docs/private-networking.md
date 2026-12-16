@@ -4,7 +4,7 @@ Set `azd env set ENABLE_PRIVATE_NETWORKING true` before `azd provision`. Both Bi
 
 ## What it changes
 
-<a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options comparing Option 1 Default Public Entra-Only endpoints with Option 2 Fully Private Networking (VNet 10.40.0.0/16, snet-aca, snet-agent, snet-pe with Foundry, Table Storage, Event Grid, Service Bus Premium, Container Registry Premium, AMPLS and optional AI Search Private Endpoints, Private DNS zones, NAT Gateway for control-plane egress, and Event Grid DLQ Storage as the Azure-platform backbone exception)" src="diagrams/architecture-l2-network.png" width="100%"></a>
+<a href="diagrams/architecture-l2-network.png"><img alt="L2 Network Flow and Isolation Options: In both the Entra-only public and private network layouts, the System-of-Record API publishes to Event Grid and the in-process Event Dispatcher receives from Service Bus and dispatches the Foundry routine. The private layout adds VNet subnets, private endpoints, private DNS, and a NAT gateway for control-plane egress, with Event Grid dead-letter storage as the backbone exception." src="diagrams/architecture-l2-network.png" width="100%"></a>
 
 <sub>Click image to enlarge · [Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fmicrosoft-foundry%2Ffoundry-agent-accelerators%2Fmain%2Faccelerators%2Fevent-driven%2Fdocs%2Fdiagrams%2Farchitecture-l2-network.drawio) · [source (.drawio)](diagrams/architecture-l2-network.drawio)</sub>
 
