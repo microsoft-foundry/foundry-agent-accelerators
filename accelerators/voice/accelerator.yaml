@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schema/accelerator.schema.json
+id: voice
+title: Real-time voice agent
+tagline: Coming soon
+summary: >-
+  A real-time voice agent accelerator for Microsoft Foundry. Details will be published when the
+  implementation is imported.
+status: coming-soon
+path: accelerators/voice
+agentPattern: real-time
+useCases: [voice-assistant]

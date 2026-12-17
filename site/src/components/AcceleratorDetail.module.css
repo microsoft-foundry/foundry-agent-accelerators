@@ -1,0 +1,127 @@
+.hero {
+  padding: 40px 0;
+  background: var(--fa-hero-strong);
+  background-size: 24px 24px, auto, auto;
+  border-bottom: 1px solid var(--ifm-toc-border-color);
+}
+.crumb { font-size: 0.9rem; display: inline-block; margin-bottom: 14px; }
+.tagline {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fa-violet-soft);
+}
+.hero h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(2.4rem, 5vw, 3.75rem);
+  font-weight: 400;
+  line-height: 1.08;
+  margin: 4px 0 12px;
+}
+.summary { font-size: 1.1rem; max-width: 760px; color: var(--fa-muted); margin-bottom: 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+
+.content { max-width: 1060px; padding-block: 36px 64px; }
+.section + .section { margin-top: 48px; }
+.section { scroll-margin-top: calc(var(--ifm-navbar-height) + 16px); }
+.clip {
+  margin: 0 0 12px;
+  border: 1px solid var(--fa-line);
+  border-radius: 16px;
+  background: var(--fa-surface);
+  overflow: hidden;
+}
+.clipCaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 16px 20px;
+}
+.clipCaption > div { flex: 1 1 24rem; }
+.clipCaption h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.clipCaption p { margin: 0; color: var(--fa-muted); }
+.clip img { display: block; width: 100%; height: auto; border-top: 1px solid var(--fa-line); }
+
+.diagram { margin: 0 0 12px; }
+.diagramButton {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ifm-toc-border-color);
+  border-radius: 12px;
+  background: var(--fa-card-bg);
+  cursor: zoom-in;
+}
+.diagramButton img { width: 100%; display: block; }
+.diagram img,
+.lightbox img { color-scheme: light; }
+:global([data-theme='dark']) .diagram img,
+:global([data-theme='dark']) .lightbox img { color-scheme: dark; }
+.enlarge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--fa-chip-bg);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.diagramButton:hover .enlarge,
+.diagramButton:focus-visible .enlarge { opacity: 1; }
+.diagram figcaption { margin-top: 6px; font-size: 0.85rem; }
+.diagram figcaption a { display: inline-flex; gap: 4px; align-items: center; }
+.steps { margin: 12px 0 0; display: grid; gap: 6px; padding-left: 1.3rem; }
+.lightbox { max-width: min(96vw, 1400px) !important; width: 96vw; }
+.lightboxBody { display: block !important; position: relative; }
+.diagramViewport { overflow: auto; max-height: 78dvh; }
+.lightboxBody img { display: block; width: 100%; min-width: 900px; border-radius: 8px; }
+.close { display: flex !important; margin: 0 0 8px auto; }
+
+.highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 8px 24px;
+  margin: 16px 0 0;
+  color: var(--fa-muted);
+}
+.resources { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
+.disclosure {
+  padding: 12px 16px;
+  border: 1px solid var(--fa-line);
+  border-radius: 10px;
+  background: var(--fa-surface);
+}
+.disclosure summary { cursor: pointer; font-weight: 600; }
+.facts {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 16px 24px;
+}
+.fact dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fa-muted);
+}
+.fact dd { margin: 2px 0 0; font-size: 0.92rem; }
+.services { grid-column: 1 / -1; padding-bottom: 12px; border-bottom: 1px solid var(--fa-line); }
+.serviceList { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
+.serviceList li { display: flex; gap: 6px; align-items: center; margin: 0; }
+
+.relatedGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}

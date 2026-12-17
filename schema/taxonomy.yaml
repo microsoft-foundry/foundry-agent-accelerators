@@ -1,0 +1,46 @@
+# Allowed values for every catalog facet. The site build fails on any value not listed here.
+useCases:
+  - { id: case-triage, label: Case triage and routing }
+  - { id: human-in-the-loop, label: Human-in-the-loop approval }
+  - { id: customer-service, label: Customer service }
+  - { id: voice-assistant, label: Voice assistant }
+  - { id: request-routing, label: Request routing }
+industries:
+  - { id: cross-industry, label: Cross-industry }
+  - { id: insurance, label: Insurance }
+  - { id: financial-services, label: Financial services }
+  - { id: retail, label: Retail }
+  - { id: it-operations, label: IT operations }
+  - { id: public-sector, label: Public sector }
+agentPatterns:
+  - { id: single-agent, label: Single agent }
+  - { id: multi-agent, label: Multi-agent }
+  - { id: event-driven, label: Event-driven }
+  - { id: real-time, label: Real-time }
+services:
+  - { id: foundry-agent-service, label: Foundry Agent Service, icon: foundry }
+  - { id: foundry-iq, label: Foundry IQ, icon: knowledge }
+  - { id: ai-search, label: Azure AI Search, icon: search }
+  - { id: event-grid, label: Azure Event Grid, icon: events }
+  - { id: service-bus, label: Azure Service Bus, icon: queue }
+  - { id: container-apps, label: Azure Container Apps, icon: container }
+  - { id: storage, label: Azure Storage, icon: storage }
+  - { id: monitor, label: Azure Monitor, icon: monitor }
+  - { id: voice-live, label: Azure AI Voice Live, icon: voice }
+models:
+  - { id: gpt-4.1-mini, label: gpt-4.1-mini }
+  - { id: gpt-4.1, label: gpt-4.1 }
+languages:
+  - { id: python, label: Python }
+  - { id: typescript, label: TypeScript }
+  - { id: csharp, label: C# }
+frameworks:
+  - { id: langgraph, label: LangGraph }
+  - { id: agent-framework, label: Microsoft Agent Framework }
+iac:
+  - { id: bicep, label: Bicep }
+  - { id: terraform, label: Terraform }
+maturity:
+  - { id: experimental, label: Experimental }
+  - { id: preview, label: Preview }
+  - { id: ga, label: Generally available }

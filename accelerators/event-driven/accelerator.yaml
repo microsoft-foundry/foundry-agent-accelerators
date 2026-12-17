@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../schema/accelerator.schema.json
+id: event-driven
+title: Event-driven Agent
+tagline: Earn autonomy. Keep control.
+summary: >-
+  Give every incoming claim, invoice or incident a first read. The agent proposes the next step,
+  your system of record enforces the rules, and people own high-stakes decisions.
+status: available
+path: accelerators/event-driven
+deploy:
+  codespaces: true
+  guide: docs/deployment.md
+diagram: docs/diagrams/catalog-lifecycle.svg
+diagramSteps:
+  - The system-of-record API validates and saves the incoming record.
+  - The API publishes a pointer event to Event Grid. It carries a record ID and event type, not the record contents.
+  - Service Bus buffers the event so work can be retried.
+  - The dispatcher leases the record and starts a Foundry routine.
+  - The hosted agent reads the case history and policy, then proposes a route with citations.
+  - The system-of-record API checks permissions, limits and approvals before applying an action.
+  - The audit captures the proposed and enforced outcomes, and telemetry goes to Azure Monitor.
+  - High-stakes decisions wait for human review. The decision triggers a fresh run to apply it.
+  - For missing information, a one-time reminder lets the agent revisit the latest record.
+  - Failed messages go to dead-letter storage or queues. A sweeper escalates stalled or overdue records.
+screenshot: docs/media/console.png
+demoClips:
+  - title: Two claims, different outcomes
+    image: docs/media/console-demo.gif
+    description: >-
+      In the operator console, a routine windshield claim resolves automatically. A towing
+      claim with lapsed coverage goes to a person for review.
+  - title: Inspect a decision
+    image: docs/media/audit-injection.gif
+    description: >-
+      Open the decision audit to see the agent's recommendation, its policy citations,
+      and what the system of record allowed.
+highlights:
+  - "Five scenario packs: claims, IT incidents, RFPs, AP invoices, retail returns"
+  - Human approval for high-risk actions, with an autonomy ladder
+  - Policy-cited recommendations and a full audit trail
+  - Offline evaluations and contract tests gate every change
+useCases: [case-triage, human-in-the-loop]
+industries: [insurance, financial-services, retail, it-operations]
+agentPattern: event-driven
+services: [foundry-agent-service, event-grid, service-bus, container-apps, ai-search, foundry-iq, storage, monitor]
+models: [gpt-4.1-mini]
+languages: [python]
+frameworks: [langgraph]
+iac: [bicep, terraform]
+maturity: preview
+featured: true
+owners: [markproy, szamarin, srinivasraman18]
+updated: 2026-12-16
+estimatedCost: About $60/month idle; about $3 for a four-hour trial
+deployTime: TBD
