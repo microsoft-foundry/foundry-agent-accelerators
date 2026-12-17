@@ -1,6 +1,6 @@
 # Design decisions for governed event-driven agents
 
-Start with [the pattern](PATTERN.md) for the short version. Use this reference when adapting the accelerator.
+Start with [the pattern](pattern.md) for the short version. Use this reference when adapting the accelerator.
 The recommendations below are choices to validate for your workload, not a list of shipped features.
 
 ## Event delivery and recovery
@@ -18,7 +18,7 @@ The recommendations below are choices to validate for your workload, not a list 
 | Decision | Start here | When to choose differently |
 |---|---|---|
 | **6. Where rules live** | Enforce permissions, limits, and eligibility in the system-of-record API. | Prompts and host checks can guide or pre-screen proposals, but they cannot replace checks shared by every writer. |
-| **7. Autonomy level** | Start with [L1 handoff](PATTERN.md#24-autonomy-ladder) and expand by segment. | Delegate automatic actions only where evaluations and reviewed outcomes support it. |
+| **7. Autonomy level** | Start with [L1 handoff](pattern.md#autonomy-ladder-earn-authority-one-step-at-a-time) and expand by segment. | Delegate automatic actions only where evaluations and reviewed outcomes support it. |
 | **8. Approval state** | Store the approval in the system of record. Start a stateless invocation that reloads it and applies the human decision. | A checkpoint can preserve execution context, but it is not the authoritative approval record. See the [approval sequence](diagrams/03-hil-resume-sequence.svg). |
 | **9. Approval channel** | Use the system's own UI or a structured card that binds the decision to an authenticated approver. | A chat reply lowers friction but is free text; channel membership is not approval authority. Recheck authorization in the system API. |
 | **10. Run identity** | Use the agent's least-privilege identity and keep a business audit trail. | Use delegated user identity only where the agent genuinely needs the user's rights to data, not to make agent runs easier to see. |

@@ -16,7 +16,7 @@ Good fits have most of these traits:
 
 Poor fits: open-ended conversations (use a chat or voice agent), sub-second decisions (use a dedicated scoring
 path), or decisions that need no language understanding (use a rules engine). Multi-agent orchestration is not
-part of this accelerator. See [the pattern](PATTERN.md) and [design decisions](design-decisions.md).
+part of this accelerator. See [the pattern](pattern.md) and [design decisions](design-decisions.md).
 
 ## Related use cases and industries
 

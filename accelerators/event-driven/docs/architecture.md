@@ -4,7 +4,7 @@ When a business record arrives, an event starts a Microsoft Foundry hosted agent
 relevant policy, then recommends a route and cites the policy it used. The system-of-record API checks the rules,
 permissions, and approval requirements before it changes the record.
 
-Use [the pattern](PATTERN.md) to evaluate fit and [design decisions](design-decisions.md) to compare alternatives.
+Use [the pattern](pattern.md) to evaluate fit and [design decisions](design-decisions.md) to compare alternatives.
 
 ---
 
