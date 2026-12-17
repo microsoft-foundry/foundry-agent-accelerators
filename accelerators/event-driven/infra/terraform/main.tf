@@ -251,7 +251,7 @@ resource "azurerm_storage_account" "st" {
   resource_group_name             = local.resource_group.name
   account_kind                    = "StorageV2"
   account_tier                    = "Standard"
-  account_replication_type        = "LRS"
+  account_replication_type        = trimprefix(var.storage_sku, "Standard_")
   shared_access_key_enabled       = false
   allow_nested_items_to_be_public = false
   min_tls_version                 = "TLS1_2"
@@ -281,7 +281,7 @@ resource "azurerm_storage_account" "eventgrid_dlq" {
   resource_group_name             = local.resource_group.name
   account_kind                    = "StorageV2"
   account_tier                    = "Standard"
-  account_replication_type        = "LRS"
+  account_replication_type        = trimprefix(var.storage_sku, "Standard_")
   shared_access_key_enabled       = false
   allow_nested_items_to_be_public = false
   min_tls_version                 = "TLS1_2"
