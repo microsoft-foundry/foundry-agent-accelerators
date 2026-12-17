@@ -1,0 +1,6 @@
+node_modules/
+build/
+.docusaurus/
+.cache-loader/
+# Copied from accelerators/ by the accelerators plugin at build time.
+static/accelerators/

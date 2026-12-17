@@ -1,0 +1,97 @@
+/* Foundry theme inspired by the supplied EBA reference, with a matching light palette. */
+:root {
+  --ifm-color-primary: #5849dc;
+  --ifm-color-primary-dark: #4a3bcf;
+  --ifm-color-primary-darker: #4334c7;
+  --ifm-color-primary-darkest: #3526ae;
+  --ifm-color-primary-light: #6a5be4;
+  --ifm-color-primary-lighter: #786ae9;
+  --ifm-color-primary-lightest: #9288f0;
+  --ifm-font-family-base: Inter, 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+  --ifm-code-font-size: 92%;
+  --ifm-global-radius: 8px;
+  --ifm-navbar-background-color: #f7f7fb;
+  --ifm-footer-background-color: #eff0f8;
+
+  --fa-page: #f7f7fb;
+  --fa-surface: #ffffff;
+  --fa-surface-sunk: #f0f1f8;
+  --fa-surface-accent: #f2f0ff;
+  --fa-line: #dfe1ec;
+  --fa-line-strong: #c9cbd9;
+  --fa-text: #1c1c27;
+  --fa-muted: #55596b;
+  --fa-dim: #707487;
+  --fa-chip-bg: #f0effb;
+  --fa-card-bg: #ffffff;
+  --fa-stripe: rgba(88, 73, 220, 0.06);
+  --fa-success: #087e70;
+  --fa-violet: #5849dc;
+  --fa-violet-soft: #5849dc;
+  --fa-teal: #087e70;
+  --fa-hero-text: #1c1c27;
+  --fa-hero-bg: radial-gradient(ellipse at 78% 12%, rgba(109, 91, 247, 0.12), transparent 34%),
+    linear-gradient(180deg, #f1f0fa 0%, #f7f7fb 100%);
+  --fa-hero-strong: radial-gradient(circle at 1px 1px, rgba(88, 73, 220, 0.10) 1px, transparent 1.4px),
+    radial-gradient(ellipse at 74% 14%, rgba(109, 91, 247, 0.12), transparent 38%),
+    linear-gradient(180deg, #f0eff9 0%, #f7f7fb 100%);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #b3a8ff;
+  --ifm-color-primary-dark: #9c8fff;
+  --ifm-color-primary-darker: #8d7eff;
+  --ifm-color-primary-darkest: #6d5bf7;
+  --ifm-color-primary-light: #c1b8ff;
+  --ifm-color-primary-lighter: #cec7ff;
+  --ifm-color-primary-lightest: #ded9ff;
+  --ifm-background-color: #0b0c11;
+  --ifm-navbar-background-color: rgba(11, 12, 17, 0.94);
+  --ifm-footer-background-color: #111219;
+
+  --fa-page: #0b0c11;
+  --fa-surface: #14151d;
+  --fa-surface-sunk: #111219;
+  --fa-surface-accent: #15142a;
+  --fa-line: #23253a;
+  --fa-line-strong: #2e3044;
+  --fa-text: #f2f2f7;
+  --fa-muted: #b7bacb;
+  --fa-dim: #a3a6b8;
+  --fa-chip-bg: #1e1b3a;
+  --fa-card-bg: #14151d;
+  --fa-stripe: rgba(179, 168, 255, 0.08);
+  --fa-success: #3dd6b5;
+  --fa-violet: #6d5bf7;
+  --fa-violet-soft: #b3a8ff;
+  --fa-teal: #3dd6b5;
+  --fa-hero-text: #f2f2f7;
+  --fa-hero-bg: radial-gradient(ellipse at 76% 10%, rgba(109, 91, 247, 0.14), transparent 40%),
+    linear-gradient(180deg, #0d0e17 0%, #0b0c11 100%);
+  --fa-hero-strong: radial-gradient(circle at 1px 1px, rgba(179, 168, 255, 0.12) 1px, transparent 1.4px),
+    radial-gradient(ellipse at 75% 14%, rgba(109, 91, 247, 0.17), transparent 40%),
+    linear-gradient(180deg, #0d0e17 0%, #0b0c11 100%);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  color: var(--fa-text);
+  background-color: var(--fa-page);
+  background-image: radial-gradient(circle at 1px 1px, var(--fa-stripe) 1px, transparent 1.4px);
+  background-size: 28px 28px;
+}
+.main-wrapper { background: transparent; }
+.navbar {
+  border-bottom: 1px solid var(--fa-line);
+  backdrop-filter: blur(14px);
+}
+.navbar__title { font-weight: 600; }
+.navbar__logo img { object-fit: contain; }
+.footer {
+  color: var(--fa-muted);
+  background: var(--fa-surface-sunk) !important;
+  border-top: 1px solid var(--fa-line);
+}
+.footer a { color: var(--ifm-color-primary); }
+::selection { color: var(--fa-text); background: rgba(109, 91, 247, 0.25); }
+:focus-visible { outline: 2px solid var(--fa-teal); outline-offset: 3px; }

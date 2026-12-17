@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 104">
+  <style>
+    rect { fill: #fff; stroke: #b6b0ce; }
+    .agent { fill: #e9e3ff; stroke: #8071cf; }
+    .outcome { fill: #e8f7f3; stroke: #459787; }
+    text { fill: #24213b; font: 600 15px system-ui, sans-serif; text-anchor: middle; }
+    polyline { fill: none; stroke: #716987; stroke-width: 1.5; }
+    marker path { fill: #716987; }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #1b192a; stroke: #605679; }
+      .agent { fill: #2a2248; stroke: #a08ce8; }
+      .outcome { fill: #152c2b; stroke: #4ea594; }
+      text { fill: #f2eefc; }
+      polyline { stroke: #a8a0bd; }
+      marker path { fill: #a8a0bd; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 7 3.5 0 7Z"/>
+    </marker>
+  </defs>
+  <polyline points="101,52 120,52" marker-end="url(#arrow)"/>
+  <polyline points="223,52 242,52" marker-end="url(#arrow)"/>
+  <rect x="1" y="24" width="98" height="56" rx="8"/>
+  <rect class="agent" x="123" y="24" width="98" height="56" rx="8"/>
+  <rect class="outcome" x="245" y="24" width="98" height="56" rx="8"/>
+  <text x="50" y="47">Record<tspan x="50" dy="18">event</tspan></text>
+  <text x="172" y="47">Agent<tspan x="172" dy="18">proposes</tspan></text>
+  <text x="294" y="47">Rules &amp;<tspan x="294" dy="18">approval</tspan></text>
+</svg>
