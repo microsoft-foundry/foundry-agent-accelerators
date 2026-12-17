@@ -57,6 +57,20 @@ QUEUES = {
 }
 APPROVAL_ROUTES = {"complex_large_loss", "coverage_question"}
 
+# Evidence contract (scenarios/README.md#evidence-optional), from CM-DOC-600.2. The API blocks automatic resolution
+# until the required documents are on file and their extracted amounts clear `min_confidence`. The agent sees which
+# documents are missing or low-confidence, never the confidence bar itself.
+_NO_PHOTO_PERILS = {"towing", "theft"}
+EVIDENCE = {
+    "damage_photos": {"label": "Damage photos", "fills": ["photos"], "required_for": ["resolve"],
+                      "when": lambda record: record["loss"].get("peril") not in _NO_PHOTO_PERILS},
+    "repair_estimate": {"label": "Estimate, quote or tow invoice", "fills": ["estimate_amount"],
+                        "required_for": ["resolve"], "min_confidence": 0.85},
+    "police_report": {"label": "Police report", "fills": ["police_report"], "required_for": ["resolve"],
+                      "when": lambda record: record["loss"].get("peril") == "theft"
+                      or bool(record["loss"].get("injury"))},
+}
+
 DEFAULT_CONFIG = {
     "kill_switch": False,
     "modes": {"auto": "agent_driven", "property": "handoff"},

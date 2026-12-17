@@ -9,7 +9,8 @@ SECTION_IDS = ('CM-AI-800.1', 'CM-AI-800.2', 'CM-AI-800.3', 'CM-AI-800.4', 'CM-A
  'CM-PROP-530.3', 'CM-SIU-400.1', 'CM-SIU-400.2', 'CM-SIU-400.3', 'CM-SIU-400.4',
  'CM-SIU-400.5', 'CM-UW-150.1', 'CM-UW-150.2', 'CM-UW-150.3', 'CM-UW-150.4')
 DEMO_SCENARIOS = ('p1_water', 'p2_wind_roof', 'p3_water_gradual', 'p4_window_glass', 's10_pair',
- 's1_glass_clean', 's2_tow_lapsed', 's3_glass_frequent', 's4_rear_end', 's5_injury',
- 's6_early_theft', 's7_missing_info', 's8_injection', 's9_duplicate')
+ 's11_glass_unclear_quote', 's1_glass_clean', 's2_tow_lapsed', 's3_glass_frequent',
+ 's4_rear_end', 's5_injury', 's6_early_theft', 's7_missing_info', 's8_injection',
+ 's9_duplicate')
 RECORD_CATEGORIES = ('collision', 'comprehensive', 'glass', 'theft', 'towing', 'water', 'wind')
 CLOSE_OUTCOMES = ('denied', 'paid', 'withdrawn')

@@ -165,6 +165,43 @@ Opt into `EVAL_RULE_FLAGS` only for named boolean facts safe to share with evalu
 and free text stay in the original record or authorized evidence. Test new fields with synthetic values in
 ordinary and reviewer responses before publishing the pack.
 
+#### `EVIDENCE` (optional)
+
+`EVIDENCE` declares which documents a record needs before the API will resolve it automatically. Each key is a
+document type:
+
+```python
+EVIDENCE = {
+    "repair_estimate": {"label": "Estimate, quote or tow invoice", "fills": ["estimate_amount"],
+                        "required_for": ["resolve"], "min_confidence": 0.85},
+    "police_report": {"label": "Police report", "fills": ["police_report"], "required_for": ["resolve"],
+                      "when": lambda record: record["loss"].get("peril") == "theft"},
+}
+```
+
+- `fills`: detail fields the document supplies. Their extracted values are copied onto the record (`loss`), so
+  `rule_flags` and the checks above see them without changes. For anything more complex, define
+  `apply_document(record, entry)` and the API calls it instead.
+- `required_for`: actions that need the document. `"resolve"` (automatic resolution) is enforced today.
+- `min_confidence`: extracted `fills` values below this confidence block the action, just as a missing document does.
+- `when`: optional `callable(record) -> bool`. The document is required only when it returns `True`.
+
+Documents arrive with the record (`evidence` on intake) or later through `POST /{records}/{id}/documents` as
+`{"documents": [...]}`. Each document carries `doc_type`, optional `doc_id` (used for de-duplication), `content_type`,
+`pages`, `analyzer`, `ref`, `sha256` and `fields` (`{name: {value, confidence, page}}`). That endpoint accepts
+documents at any point until the record is closed. Unknown document types, or documents sent to a pack without a
+manifest, get `422`.
+
+The API rejects automatic resolution with `MISSING_EVIDENCE:<doc_type>` or `LOW_CONFIDENCE:<doc_type>.<field>`, and
+those reasons are audited like every other rejection. The agent's context gets an `evidence` block listing what
+arrived, what is missing and which fields were read with low confidence, but never the `min_confidence` value. The
+record detail exposes the same block as `evidence_status`, which the console shows as an evidence strip. Both
+views require `read_personal`. Packs without `EVIDENCE` behave exactly as before.
+
+The claims pack derives its manifest from CM-DOC-600.2. Its `s11_glass_unclear_quote` scenario shows the effect: a
+$440 windshield claim that would normally resolve automatically goes to a person because the quote was read with
+62% confidence.
+
 **Risk signals come from structured fields, not free text.** The IT pack raises `CREDENTIAL_EXPOSURE` only from
 `loss.indicators`, which a mail gateway, EDR or identity provider sets. It never reads the signal from the
 description, because an attacker controls that text.
