@@ -1,0 +1,67 @@
+/* ---------- cards ---------- */
+.card {
+  position: relative;
+  height: 100%;
+  gap: 10px;
+  transition: box-shadow 120ms ease, transform 120ms ease;
+}
+.card:hover { box-shadow: var(--shadow8); transform: translateY(-2px); }
+.soon {
+  border: 1.5px dashed var(--ifm-toc-border-color) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.soon:hover { transform: none; box-shadow: none; }
+
+.cardTitle {
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--ifm-font-color-base);
+  line-height: 1.3;
+}
+a.cardTitle:hover { color: var(--ifm-color-primary); text-decoration: none; }
+/* Whole card is clickable via the title link. */
+.stretched::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+
+.clamp3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--fa-muted);
+}
+.cardFooter { margin-top: auto; justify-content: space-between; align-items: center; }
+.cardFooter > * { position: relative; z-index: 2; }
+
+.badges { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+.serviceIcons { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.serviceIcon,
+.more {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--fa-chip-bg);
+  color: var(--ifm-color-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.watchLink { display: inline-flex; gap: 4px; align-items: center; font-size: 0.88rem; }
+
+/* ---------- layout helpers ---------- */
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+
+.pageHeader {
+  padding: 40px 0 24px;
+}
+.pageHeader h1 { margin-bottom: 6px; }
+.pageHeader p { color: var(--fa-muted); max-width: 720px; margin: 0; }

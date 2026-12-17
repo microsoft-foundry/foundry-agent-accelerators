@@ -2,6 +2,7 @@ param name string
 param token string
 param location string
 param tags object
+param storageSku string
 param eventGridTopicPrincipalId string
 param enablePrivateNetworking bool
 param peSubnetId string
@@ -16,7 +17,7 @@ resource storage 'Microsoft.Storage/storageAccounts@2024-01-01' = {
   location: location
   tags: tags
   kind: 'StorageV2'
-  sku: { name: 'Standard_LRS' }
+  sku: { name: storageSku }
   properties: {
     allowSharedKeyAccess: false
     allowBlobPublicAccess: false
@@ -34,7 +35,7 @@ resource dlqStorage 'Microsoft.Storage/storageAccounts@2024-01-01' = {
   location: location
   tags: tags
   kind: 'StorageV2'
-  sku: { name: 'Standard_LRS' }
+  sku: { name: storageSku }
   properties: {
     allowSharedKeyAccess: false
     allowBlobPublicAccess: false

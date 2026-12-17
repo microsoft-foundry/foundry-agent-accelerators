@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schema/accelerator.schema.json
+id: front-door
+title: Multi-agent front door
+tagline: Coming soon
+summary: >-
+  A multi-agent front door accelerator for Microsoft Foundry. Details will be published when the
+  implementation is imported.
+status: coming-soon
+path: accelerators/front-door
+agentPattern: multi-agent
+useCases: [request-routing]
