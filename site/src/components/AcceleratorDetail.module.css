@@ -45,7 +45,7 @@
 .clipCaption p { margin: 0; color: var(--fa-muted); }
 .clip img { display: block; width: 100%; height: auto; border-top: 1px solid var(--fa-line); }
 
-.diagram { margin: 0 0 12px; }
+.diagram { max-width: 840px; margin: 0 auto 12px; }
 .diagramButton {
   position: relative;
   display: block;
