@@ -33,7 +33,7 @@ command and shows contract tests and offline evaluations gating the change befor
 <!-- Keep the attachment URL on its own line for GitHub's video player. -->
 https://github.com/user-attachments/assets/4cd92365-1cef-4416-b924-2789b8f12f63
 
-[Quick console GIF](docs/media/console-demo.gif)
+[Quick console GIF](docs/media/console-demo.gif) · [Dark version](docs/media/console-demo-dark.gif)
 
 ## How it works
 
