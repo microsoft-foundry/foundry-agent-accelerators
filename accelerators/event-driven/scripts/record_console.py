@@ -40,20 +40,22 @@ header>a, #ksBtn, #release, #workers,
 .layout { grid-template-columns:265px minmax(0,1fr) 340px; height:calc(100vh - 130px) }
 .board { grid-template-columns:repeat(4,minmax(0,1fr)) }
 .lane:nth-child(4), .lane:nth-child(6) { display:none }
-#recording-caption { height:64px; padding:10px 20px; background:#0b0f19;
-  border-bottom:2px solid #5b8cff; color:#e6ebf5; font-size:19px; font-weight:600 }
-#recording-caption small { display:block; font-size:12px; color:#93a0bb; font-weight:400 }
-#recording-cursor { position:fixed; width:24px; height:24px; border:3px solid #fff;
-  border-radius:50%; background:#5b8cff88; pointer-events:none; z-index:100 }
-#recording-cursor.click { background:#ffb020; box-shadow:0 0 0 10px #ffb02066 }
-.scn.recording-clicked { outline:2px solid #ffb020; outline-offset:-1px }
+#recording-caption { height:64px; padding:10px 20px; background:var(--hdr);
+  border-bottom:2px solid var(--acc); color:var(--txt); font-size:19px; font-weight:600 }
+#recording-caption small { display:block; font-size:12px; color:var(--mute); font-weight:400 }
+#recording-cursor { position:fixed; width:24px; height:24px; border:3px solid var(--on-acc);
+  border-radius:50%; background:var(--acc); pointer-events:none; z-index:100 }
+#recording-cursor.click { background:var(--warn); box-shadow:0 0 0 6px var(--warn-line) }
+.scn.recording-clicked { outline:2px solid var(--warn); outline-offset:-1px }
 """
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", default="http://localhost:8770", help="running claims console")
-    ap.add_argument("--out", type=pathlib.Path, default=OUT)
+    ap.add_argument("--theme", choices=("light", "dark"), default="light")
+    ap.add_argument("--out", type=pathlib.Path, help="override the theme's default GIF path")
+    ap.add_argument("--webm", type=pathlib.Path, help="also save the raw Playwright screencast")
     ap.add_argument("--timeout", type=int, default=240, help="maximum seconds per claim")
     args = ap.parse_args()
     frames, durations = [], []
@@ -61,6 +63,7 @@ def main() -> None:
     evidence = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
+        recording = False
         try:
             page = browser.new_page(viewport={"width": W, "height": H})
 
@@ -81,12 +84,17 @@ def main() -> None:
 
             page.route(re.compile(r".*/api/(claims|approvals|tickets)$"), focus_records)
             page.route("**/demo/scenario/*", submit)
+            page.add_init_script(f"localStorage.setItem('console-theme', {json.dumps(args.theme)});")
             page.add_init_script("""const originalInterval = window.setInterval;
                 window.setInterval = (callback, delay, ...args) =>
                   originalInterval(callback, delay === 2500 ? 800 : delay, ...args);""")
             page.goto(args.url, wait_until="domcontentloaded")
             page.wait_for_selector('.scn[data-k="s1_glass_clean"]', timeout=60000)
             page.wait_for_function("state.cfg.modes !== undefined", timeout=60000)
+            page.wait_for_function("(theme) => getComputedStyle(document.documentElement).colorScheme === theme",
+                                   arg=args.theme)
+            if page.evaluate("document.visibilityState") != "visible":
+                raise RuntimeError("The console must be visible to record it.")
             config = page.evaluate("state.cfg")
             if config.get("kill_switch") or config.get("modes", {}).get("auto") != "agent_driven":
                 raise RuntimeError("Recording requires kill switch off and Auto set to agent-driven; config was not changed.")
@@ -110,6 +118,9 @@ def main() -> None:
                 durations.append(duration)
 
             caption("Two claims at once. One agent. Different guardrails.")
+            if args.webm:
+                page.screencast.start(path=args.webm.resolve(), size={"width": 1280, "height": 688})
+                recording = True
             grab(2500)
             scenarios = [
                 ("s1_glass_clean", "Windshield glass", "auto_resolved"),
@@ -118,6 +129,7 @@ def main() -> None:
             cursor = {"x": 0, "y": 0}
             tracked = []
             responses = {}
+            concurrent = False
             page.on("response", lambda r: responses.setdefault(r.url.rsplit("/", 1)[-1], r)
                     if "/demo/scenario/" in r.url else None)
 
@@ -125,15 +137,19 @@ def main() -> None:
                 return f"{t['title']}: {LANES[t['observed'][-1]] if t['observed'] else 'submitted'}"
 
             def poll(frame=True):
+                nonlocal concurrent
                 changed = False
+                current = []
                 for t in tracked:
                     status = page.evaluate("(id) => state.claims.find(c => c.id === id)?.status", t["id"])
+                    current.append(status)
                     if status and (not t["observed"] or status != t["observed"][-1]):
                         if status not in LANES:
                             raise RuntimeError(f"{t['id']}: unexpected status {status}")
                         t["observed"].append(status)
                         changed = True
                         print(f"{t['id']}: {status}", flush=True)
+                concurrent |= current == ["triaging", "triaging"]
                 if changed and frame:
                     caption("   |   ".join(label(t) for t in tracked))
                     grab(1800)
@@ -188,22 +204,28 @@ def main() -> None:
                 if not required.issubset({LANES[s] for s in t["observed"]}):
                     raise RuntimeError(f"{t['id']}: missed a required visible lane; observed {t['observed']}")
                 evidence.append({k: t[k] for k in ("id", "scenario", "observed")})
-            concurrent = all("triaging" in t["observed"] for t in tracked)
-            print(f"both reached triaging: {concurrent}", flush=True)
-            page.wait_for_function("state.approvals.some(a => a.status === 'pending')", timeout=30000)
+            if not concurrent:
+                raise RuntimeError("The two claims were never observed triaging concurrently.")
+            page.wait_for_function("(id) => state.approvals.some(a => a.claim_id === id && a.status === 'pending')",
+                                   arg=tracked[1]["id"], timeout=30000)
             caption("Low-risk glass auto-resolves. The coverage question waits for a human.")
             grab(5500)
+            if recording:
+                page.wait_for_timeout(2500)
         finally:
+            if recording:
+                page.screencast.stop()
             page.unroute_all(behavior="wait")
             browser.close()
 
     palette = frames[-1].quantize(colors=192, method=Image.Quantize.MEDIANCUT)
     pal = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
-    out = args.out.resolve()
+    out = (args.out or (OUT if args.theme == "light" else OUT.with_stem("console-demo-dark"))).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     pal[0].save(out, save_all=True, append_images=pal[1:], duration=durations, loop=0, optimize=True)
     print(json.dumps({"out": str(out), "frames": len(pal), "size_bytes": out.stat().st_size,
-                      "playback_seconds": sum(durations) / 1000, "records": evidence}, indent=2))
+                      "playback_seconds": sum(durations) / 1000,
+                      "concurrent_triage": concurrent, "records": evidence}, indent=2))
 
 
 if __name__ == "__main__":
