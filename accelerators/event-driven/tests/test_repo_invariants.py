@@ -103,6 +103,24 @@ def test_eventgrid_deadletter_destination_and_alert_exist_in_both_iac_flavors():
     assert "DeadLetteredCount" in bicep_alerts and "DeadLetteredCount" in tf_alerts
 
 
+def test_storage_sku_is_configurable_for_both_accounts_in_both_iac_flavors():
+    bicep_params = json.loads((ROOT / "infra/bicep/main.parameters.json").read_text())["parameters"]
+    tf_vars = json.loads((ROOT / "infra/terraform/main.tfvars.json").read_text())
+    assert bicep_params["storageSku"]["value"] == tf_vars["storage_sku"] == "${STORAGE_SKU=Standard_LRS}"
+
+    bicep_main = (ROOT / "infra/bicep/main.bicep").read_text()
+    bicep_storage = (ROOT / "infra/bicep/modules/storage.bicep").read_text()
+    tf_main = (ROOT / "infra/terraform/main.tf").read_text()
+    assert "storageSku: storageSku" in bicep_main
+    for name in ("storage", "dlqStorage"):
+        assert re.search(rf"resource {name} 'Microsoft\.Storage/storageAccounts@[^']+' = \{{"
+                         r"[^}]*sku: \{ name: storageSku \}", bicep_storage)
+    for name in ("st", "eventgrid_dlq"):
+        account = re.search(rf'^resource "azurerm_storage_account" "{name}" \{{(.*?)^\}}', tf_main, re.M | re.S)
+        assert account and re.search(r'account_replication_type\s*=\s*trimprefix\(var\.storage_sku, "Standard_"\)',
+                                     account[1])
+
+
 def _iac_text(flavor: str) -> str:
     pattern = "**/*.bicep" if flavor == "bicep" else "*.tf"
     return "\n".join(p.read_text() for p in sorted((ROOT / "infra" / flavor).glob(pattern)))

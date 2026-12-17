@@ -38,6 +38,10 @@ param searchSku string = 'basic'
 @description('Region for Azure AI Search (foundry-iq only). Empty = same as location; set it when that region has no Search capacity.')
 param searchLocation string = ''
 
+@allowed([ 'Standard_LRS', 'Standard_ZRS' ])
+@description('Redundancy SKU for Table Storage and Event Grid dead-letter storage.')
+param storageSku string = 'Standard_LRS'
+
 @description('Deploy VNet, private endpoints, VNet-injected hosted agents and an internal API (docs/private-networking.md).')
 param enablePrivateNetworking bool = false
 
@@ -131,6 +135,7 @@ module storage 'modules/storage.bicep' = {
     token: token
     location: location
     tags: allTags
+    storageSku: storageSku
     eventGridTopicPrincipalId: messaging.outputs.topicPrincipalId
     enablePrivateNetworking: enablePrivateNetworking
     peSubnetId: enablePrivateNetworking ? network!.outputs.peSubnetId : ''
