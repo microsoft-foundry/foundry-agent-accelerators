@@ -15,6 +15,7 @@
     "groundingMode": { "value": "${GROUNDING_MODE=bundled}" },
     "searchSku": { "value": "${SEARCH_SKU=basic}" },
     "searchLocation": { "value": "${SEARCH_LOCATION=}" },
+    "storageSku": { "value": "${STORAGE_SKU=Standard_LRS}" },
     "enablePrivateNetworking": { "value": "${ENABLE_PRIVATE_NETWORKING=false}" },
     "allowedIpAddresses": { "value": "${ALLOWED_IP_ADDRESSES=}" },
     "egressMode": { "value": "${EGRESS_MODE=Enforced}" },

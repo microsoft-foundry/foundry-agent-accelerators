@@ -78,12 +78,22 @@ def listed(project: str, tok: str, kind: str) -> list[str]:
         query = f"{API}&after={quote(cursor, safe='')}"
 
 
+def known_names(values: dict[str, str]) -> dict[str, list[str]]:
+    # Same names postprovision.py creates, so cleanup still works when listing fails.
+    agent = values.get("AGENT_NAME") or "claims-triage"
+    return {
+        "routines": [values.get("ROUTINE_NAME") or "rt-triage"],
+        "agents": [values.get("AGENT_NAME", "")],
+        "toolboxes": [values.get("REMINDER_TOOLBOX_NAME") or f"tb-{agent}-reminder",
+                      values.get("KNOWLEDGE_TOOLBOX_NAME") or f"tb-{agent}-knowledge"],
+    }
+
+
 def cleanup(project: str, tok: str, values: dict[str, str]) -> None:
-    known = {"routines": values.get("ROUTINE_NAME") or "rt-triage", "agents": values.get("AGENT_NAME", "")}
+    known = known_names(values)
     for kind, query in KINDS:
         names = listed(project, tok, kind)
-        if name := known.get(kind):
-            names.append(name)
+        names.extend(name for name in known.get(kind, []) if name)
         for name in dict.fromkeys(names):
             code, _ = http("DELETE", f"{project}/{kind}/{quote(name, safe='')}?{API}{query}", tok)
             if 200 <= code < 300:

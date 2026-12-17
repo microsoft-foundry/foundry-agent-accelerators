@@ -82,6 +82,16 @@ variable "search_location" {
   description = "Region for Azure AI Search (foundry-iq only). Empty = same as location; set it when that region has no Search capacity."
 }
 
+variable "storage_sku" {
+  type        = string
+  default     = "Standard_LRS"
+  description = "Redundancy SKU for Table Storage and Event Grid dead-letter storage."
+  validation {
+    condition     = contains(["Standard_LRS", "Standard_ZRS"], var.storage_sku)
+    error_message = "storage_sku must be Standard_LRS or Standard_ZRS."
+  }
+}
+
 variable "enable_private_networking" {
   type        = bool
   default     = false

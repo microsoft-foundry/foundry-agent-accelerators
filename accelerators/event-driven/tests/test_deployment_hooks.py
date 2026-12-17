@@ -145,4 +145,23 @@ def test_predown_cleans_paginated_objects_and_tolerates_missing_objects(monkeypa
         "agents/claims-triage?api-version=v1&force=true",
         "agents/incident-triage?api-version=v1&force=true",
         "toolboxes/tb-claims-triage-reminder?api-version=v1",
+        "toolboxes/tb-claims-triage-knowledge?api-version=v1",
+    ]
+
+
+def test_predown_deletes_known_toolboxes_when_listing_fails(monkeypatch):
+    project = "https://foundry.example/api/projects/demo"
+    deleted = []
+
+    def fake_http(method, url, _tok):
+        if method == "GET":
+            return 404, {}
+        deleted.append(url.removeprefix(f"{project}/"))
+        return 204, {}
+
+    monkeypatch.setattr(predown, "http", fake_http)
+    predown.cleanup(project, "tok", {"AGENT_NAME": "claims-triage", "KNOWLEDGE_TOOLBOX_NAME": "tb-custom-kb"})
+    assert [path for path in deleted if path.startswith("toolboxes/")] == [
+        "toolboxes/tb-claims-triage-reminder?api-version=v1",
+        "toolboxes/tb-custom-kb?api-version=v1",
     ]

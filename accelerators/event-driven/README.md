@@ -31,7 +31,7 @@ The closing repo tour shows the refreshed layered architecture, then selects a s
 command and shows contract tests and offline evaluations gating the change before deployment.
 
 <!-- Keep the attachment URL on its own line for GitHub's video player. -->
-https://github.com/user-attachments/assets/cb6a572e-2407-4ca9-b3f8-e98d26e00deb
+https://github.com/user-attachments/assets/4cd92365-1cef-4416-b924-2789b8f12f63
 
 [Quick console GIF](docs/media/console-demo.gif)
 
