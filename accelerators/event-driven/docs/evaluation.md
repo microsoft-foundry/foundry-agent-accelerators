@@ -76,16 +76,18 @@ python evals/trend.py --mode live --check    # fail if any metric dropped > 0.05
 ```
 
 `evals/baseline-offline.json` is committed and checked in CI, including the offline trend check. After your first good live run, save and commit
-`baseline-live.json`. From then on, `deploy.yml` fails a deploy that regresses against it.
+`baseline-live.json`. From then on, the deploy workflow fails a deploy that regresses against it.
 Reports record their tier. A tiered live trend check compares the metrics covered by that tier and reports the
 others as not compared; missing required tier evidence still fails. A full-suite comparison requires every
 baselined metric, including injection and matched-pair evidence.
 
 ## In CI/CD
 
-- `ci.yml`: unit/invariant tests, offline evals and offline trend gate on every PR.
-- `deploy.yml`: after `azd deploy`, the smoke tier runs live and fails the deploy if the gate fails. Run the full live
-  suite before promoting a new prompt or model to production.
+- [`event-driven-ci.yml`](../../../.github/workflows/event-driven-ci.yml): unit/invariant tests, offline evals and
+  offline trend gate on every PR that changes this accelerator.
+- [`event-driven-deploy.yml`](../../../.github/workflows/event-driven-deploy.yml) (off by default; see
+  [CI/CD](deployment.md#cicd)): after `azd up`, the smoke tier runs live and fails the deploy if the gate fails. Run
+  the full live suite before promoting a new prompt or model to production.
 
 ## Foundry Evaluations of recorded decisions (opt-in, report only)
 
