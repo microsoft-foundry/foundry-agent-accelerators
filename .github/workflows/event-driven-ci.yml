@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Simulate detector failure for PR #44 validation
+        run: exit 1
       - id: filter
         working-directory: .
         env:
