@@ -234,7 +234,12 @@ azd provision egress --preview
   2. Give the deployment identity a federated credential with the subject
      `repo:<owner>/<repo>:environment:event-driven`, because the job runs in that environment.
   3. Restrict the `event-driven` environment to deployments from `main` (and configure any required reviewers).
-  4. Set the repository variable `EVENT_DRIVEN_DEPLOY_ENABLED` to `true`.
+  4. Before enabling automatic deploys, run a disposable smoke deployment and review the hook output for
+     operational identifiers such as agent principal IDs and Foundry toolbox URLs. GitHub environment settings
+     do not make Actions logs private. Redact any identifiers that should not appear in the run history.
+  5. Set the repository variable `EVENT_DRIVEN_DEPLOY_ENABLED` to `true` only after that review. The workflow
+     skips live smoke evals in private mode. Before using it for private deployments, configure a runner with
+     VNet access and an equivalent live verification gate.
 
 ## Multiple environments
 
