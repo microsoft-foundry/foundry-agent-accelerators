@@ -218,13 +218,21 @@ azd provision egress --preview
 
 ## CI/CD
 
-- The [repository CI workflow](../../../.github/workflows/event-driven-ci.yml) runs on every PR: unit and invariant
-  tests, offline evals, `bicep build`, and Terraform `fmt` and `validate`. It needs no Azure credentials.
-- This repository does not run automated Azure deployments. The [original deploy workflow](../.github/workflows/deploy.yml)
-  remains in the accelerator folder for reference; GitHub does not run nested workflows. It shows how to pin azd
-  1.40.2 and `azure.ai.agents` 1.3.1, run `azd up --no-prompt` after OIDC sign-in, and require the live smoke eval.
-  Use the local `azd` commands in this guide. See [repository setup](../../../.github/repository-setup.md) before enabling
-  deployment automation.
+- The [repository CI workflow](../../../.github/workflows/event-driven-ci.yml) runs unit and invariant tests, offline
+  evals, `bicep build`, and Terraform `fmt` and `validate`. It needs no Azure credentials. It starts on every pull
+  request so its required checks always report, but skips the checks when nothing under `accelerators/event-driven/`
+  or the workflow itself changed.
+- The [deploy workflow](../../../.github/workflows/event-driven-deploy.yml) runs `azd up --no-prompt` after OIDC sign-in,
+  with azd 1.40.2 and `azure.ai.agents` 1.3.1, then requires the live smoke eval. It runs on pushes to `main` that
+  change this accelerator's code, infrastructure, scripts or evals (not docs), or manually. **It is off by default.**
+  See [repository setup](../../../.github/repository-setup.md) before enabling it:
+  1. Create a GitHub environment named `event-driven` and set `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+     `AZURE_SUBSCRIPTION_ID`, `AZURE_ENV_NAME` and `AZURE_LOCATION` as environment variables, plus any of
+     `EXISTING_RESOURCE_GROUP`, `RESOURCE_TAGS`, `GROUNDING_MODE`, `ENABLE_PRIVATE_NETWORKING` and `ALERT_EMAIL`.
+     Environment variables keep this accelerator's settings separate from other accelerators in the repository.
+  2. Give the deployment identity a federated credential with the subject
+     `repo:<owner>/<repo>:environment:event-driven`, because the job runs in that environment.
+  3. Set the repository variable `EVENT_DRIVEN_DEPLOY_ENABLED` to `true`.
 
 ## Multiple environments
 

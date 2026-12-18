@@ -1,35 +1,44 @@
-name: deploy
+name: Event-driven deploy
 
-# Provision + deploy with azd, then gate on the live smoke evals.
-# One-time setup: `azd pipeline config --auth-type federated` (creates the federated credential and the
-# AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_SUBSCRIPTION_ID / AZURE_ENV_NAME / AZURE_LOCATION repo variables).
-# Optional repo variables: EXISTING_RESOURCE_GROUP, RESOURCE_TAGS, GROUNDING_MODE, ENABLE_PRIVATE_NETWORKING, ALERT_EMAIL.
+# Provision + deploy the event-driven accelerator with azd, then gate on the live smoke evals.
+# Off by default: the job runs only when the repository variable EVENT_DRIVEN_DEPLOY_ENABLED is "true".
+# Settings come from the `event-driven` GitHub environment, so other accelerators keep their own:
+# AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_SUBSCRIPTION_ID / AZURE_ENV_NAME / AZURE_LOCATION, optionally
+# EXISTING_RESOURCE_GROUP, RESOURCE_TAGS, GROUNDING_MODE, ENABLE_PRIVATE_NETWORKING, ALERT_EMAIL. The identity's
+# federated credential subject is repo:<owner>/<repo>:environment:event-driven (accelerators/event-driven/docs/deployment.md#cicd).
 # Private networking: the runner must be able to reach the Foundry data plane and the internal API
 # (self-hosted runner in the VNet, or add its egress IP to ALLOWED_IP_ADDRESSES and skip the live gate).
-# Terraform flavor: configure a remote backend first (docs/deployment.md#bicep-or-terraform).
+# Terraform flavor: configure a remote backend first (accelerators/event-driven/docs/deployment.md#bicep-or-terraform).
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["src/**", "infra/**", "azure.yaml", "scripts/**", "evals/**"]
+    paths:
+      - "accelerators/event-driven/src/**"
+      - "accelerators/event-driven/infra/**"
+      - "accelerators/event-driven/azure.yaml"
+      - "accelerators/event-driven/scripts/**"
+      - "accelerators/event-driven/evals/**"
+      - ".github/workflows/event-driven-deploy.yml"
 
 permissions:
   id-token: write
   contents: read
 
 concurrency:
-  group: deploy-${{ vars.AZURE_ENV_NAME }}
+  group: event-driven-deploy
   cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: accelerators/event-driven
 
 jobs:
   deploy:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (vars.AZURE_CLIENT_ID != '' && vars.AZURE_TENANT_ID != '' &&
-      vars.AZURE_SUBSCRIPTION_ID != '' && vars.AZURE_ENV_NAME != '' && vars.AZURE_LOCATION != '')
+    if: vars.EVENT_DRIVEN_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    environment: ${{ vars.AZURE_ENV_NAME }}
+    environment: event-driven
     env:
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
@@ -44,7 +53,7 @@ jobs:
           missing=0
           for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID AZURE_ENV_NAME AZURE_LOCATION; do
             if [ -z "${!name}" ]; then
-              echo "::error::Set the $name repository variable before deploying."
+              echo "::error::Set the $name variable in the event-driven environment before deploying."
               missing=1
             fi
           done
@@ -104,5 +113,5 @@ jobs:
         if: always()
         with:
           name: eval-results
-          path: results/
+          path: accelerators/event-driven/results/
           if-no-files-found: ignore

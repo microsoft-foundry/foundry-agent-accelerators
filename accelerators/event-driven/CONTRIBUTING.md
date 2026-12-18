@@ -23,7 +23,8 @@ terraform -chdir=infra/terraform fmt -check
 terraform -chdir=infra/terraform init -backend=false; terraform -chdir=infra/terraform validate
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same checks, including tests and offline evals on Python 3.11 and 3.14.
+CI ([`event-driven-ci.yml`](../../.github/workflows/event-driven-ci.yml) at the repository root) runs the same checks,
+including tests and offline evals on Python 3.11 and 3.14.
 
 ## Rules
 
