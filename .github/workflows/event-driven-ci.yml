@@ -43,7 +43,7 @@ jobs:
             *) range="" ;;
           esac
           # Run everything when the range is unknown (manual runs, new branches, rewritten history).
-          if [ -n "$range" ] && changed=$(git diff --name-only "$range" 2>/dev/null); then
+          if [ -n "$range" ] && changed=$(git diff --no-renames --name-only "$range" 2>/dev/null); then
             if ! grep -Eq "$pattern" <<< "$changed"; then run=false; fi
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
@@ -52,6 +52,7 @@ jobs:
   test:
     name: ${{ matrix.check-name }}
     needs: changes
+    if: always() && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run == 'true')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -63,9 +64,9 @@ jobs:
             check-name: Tests and offline evals (Python 3.14)
     # Gate the steps, not the job: a skipped matrix job reports "matrix.check-name" instead of the required check name.
     steps:
-      - if: needs.changes.outputs.run == 'true'
+      - if: needs.changes.result != 'success' || needs.changes.outputs.run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: needs.changes.outputs.run == 'true'
+      - if: needs.changes.result != 'success' || needs.changes.outputs.run == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
@@ -75,22 +76,22 @@ jobs:
             accelerators/event-driven/src/agent/requirements.txt
             accelerators/event-driven/src/api/requirements.txt
             accelerators/event-driven/src/console/requirements.txt
-      - if: needs.changes.outputs.run == 'true'
+      - if: needs.changes.result != 'success' || needs.changes.outputs.run == 'true'
         run: pip install -r requirements-dev.txt -r src/agent/requirements.txt -r src/api/requirements.txt -r src/console/requirements.txt
       - name: Unit, invariant and example-pack tests
-        if: needs.changes.outputs.run == 'true'
+        if: needs.changes.result != 'success' || needs.changes.outputs.run == 'true'
         run: python -m pytest -q tests
       - name: Offline eval gate
-        if: needs.changes.outputs.run == 'true'
+        if: needs.changes.result != 'success' || needs.changes.outputs.run == 'true'
         run: python evals/run_evals.py
       - name: Offline eval trend gate
-        if: needs.changes.outputs.run == 'true'
+        if: needs.changes.result != 'success' || needs.changes.outputs.run == 'true'
         run: python evals/trend.py --mode offline --check
 
   bicep:
     name: Bicep build
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: always() && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,7 +102,7 @@ jobs:
   terraform:
     name: Terraform fmt + validate
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: always() && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -224,7 +224,8 @@ azd provision egress --preview
   or the workflow itself changed.
 - The [deploy workflow](../../../.github/workflows/event-driven-deploy.yml) runs `azd up --no-prompt` after OIDC sign-in,
   with azd 1.40.2 and `azure.ai.agents` 1.3.1, then requires the live smoke eval. It runs on pushes to `main` that
-  change this accelerator's code, infrastructure, scripts or evals (not docs), or manually. **It is off by default.**
+  change this accelerator's code, infrastructure, scripts, evals or deployment requirements (not docs), or manually.
+  The deploy job is restricted to `main`, including manual runs. **It is off by default.**
   See [repository setup](../../../.github/repository-setup.md) before enabling it:
   1. Create a GitHub environment named `event-driven` and set `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
      `AZURE_SUBSCRIPTION_ID`, `AZURE_ENV_NAME` and `AZURE_LOCATION` as environment variables, plus any of
@@ -232,7 +233,8 @@ azd provision egress --preview
      Environment variables keep this accelerator's settings separate from other accelerators in the repository.
   2. Give the deployment identity a federated credential with the subject
      `repo:<owner>/<repo>:environment:event-driven`, because the job runs in that environment.
-  3. Set the repository variable `EVENT_DRIVEN_DEPLOY_ENABLED` to `true`.
+  3. Restrict the `event-driven` environment to deployments from `main` (and configure any required reviewers).
+  4. Set the repository variable `EVENT_DRIVEN_DEPLOY_ENABLED` to `true`.
 
 ## Multiple environments
 
