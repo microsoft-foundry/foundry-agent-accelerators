@@ -14,8 +14,45 @@ defaults:
     working-directory: accelerators/event-driven
 
 jobs:
+  # The workflow always starts so the required checks below always report. Their jobs are skipped (reported as
+  # successful) when nothing in this accelerator or this workflow changed. A workflow-level paths filter would
+  # leave required checks pending on unrelated pull requests.
+  changes:
+    name: Detect event-driven changes
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: filter
+        working-directory: .
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          pattern='^(accelerators/event-driven/|\.github/workflows/event-driven-ci\.yml$)'
+          run=true
+          case "$EVENT_NAME" in
+            pull_request) range="$PR_BASE...$PR_HEAD" ;;
+            push) range="$PUSH_BEFORE..$PUSH_AFTER" ;;
+            *) range="" ;;
+          esac
+          # Run everything when the range is unknown (manual runs, new branches, rewritten history).
+          if [ -n "$range" ] && changed=$(git diff --name-only "$range" 2>/dev/null); then
+            if ! grep -Eq "$pattern" <<< "$changed"; then run=false; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Event-driven checks run: $run (${range:-$EVENT_NAME})" >> "$GITHUB_STEP_SUMMARY"
+
   test:
     name: ${{ matrix.check-name }}
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -46,6 +83,8 @@ jobs:
 
   bicep:
     name: Bicep build
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,6 +94,8 @@ jobs:
 
   terraform:
     name: Terraform fmt + validate
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
