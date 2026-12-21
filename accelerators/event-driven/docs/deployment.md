@@ -13,8 +13,8 @@ Run the commands in this guide from `accelerators/event-driven`, the folder that
 | PowerShell 7 (Windows only) | azd launches the Python hooks through `pwsh` on Windows. macOS and Linux use `sh` and need nothing extra. |
 | Terraform 1.9+ (only for the Terraform flavor) | |
 
-The [original dev container configuration](../.devcontainer/) is retained for reference. It is not configured at the
-catalog repository root. If your organization routes pip through an internal package feed, see
+The [dev container](../../../.devcontainer/event-driven/devcontainer.json) has all of these tools. Open it in
+Codespaces from the catalog, or choose the **event-driven** configuration in VS Code. If your organization routes pip through an internal package feed, see
 [Local setup](troubleshooting.md#local-setup) before you install the Python requirements.
 
 ## Regions

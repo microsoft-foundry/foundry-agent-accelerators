@@ -47,7 +47,7 @@ for that requirement.
 
 ## Run
 
-From the repository root, use the test environment in the [contributor setup](../CONTRIBUTING.md#setup).
+From the repository root, use the test environment in the [contributor setup](../../../CONTRIBUTING.md#setup).
 If you also work on the hosted agent, install its dependencies in a separate environment: the agent and test
 dependencies have incompatible FastAPI/Starlette requirements.
 

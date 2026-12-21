@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "perf"))
+sys.path.insert(0, str(ROOT / "scripts" / "perf"))
 
 _previous_api_url = os.environ.get("TRIAGE_API_URL")
 os.environ["TRIAGE_API_URL"] = "http://localhost"

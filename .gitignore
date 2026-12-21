@@ -424,3 +424,24 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Accelerators: azd, Python, Terraform and generated output
+.azure/
+.env
+.venv/
+venv/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl.bak
+crash.log
+accelerators/*/infra/bicep/main.json
+accelerators/*/results/
+accelerators/*/scripts/perf/results/
+.DS_Store
+Thumbs.db
+.idea/

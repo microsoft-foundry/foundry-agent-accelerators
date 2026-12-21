@@ -109,8 +109,9 @@ These are ideas, ordered roughly by value-to-effort. ✅ means it shipped in thi
 **Skills and agent-ready authoring**
 
 1. ✅ **Scenario packs + `select_scenario.py`**: the scenario is a folder; switching is one command and a tested round trip.
-2. ✅ **Agent skills**: `new-scenario-pack`, `connect-system-of-record`, `bring-your-own-knowledge` and
-   `add-event-source` in `.github/skills/` and `.claude/skills/`. Copilot and Claude Code load them on demand.
+2. ✅ **Agent skills**: `event-driven-new-scenario-pack`, `event-driven-connect-system-of-record`,
+   `event-driven-bring-your-own-knowledge` and `event-driven-add-event-source` in `.claude/skills/` at the repository
+   root. Copilot and Claude Code load them on demand.
 3. **Pack generator from a policy document**: a skill that reads a customer's SOP or claims manual, proposes routes,
    hard rules and section ids, drafts the corpus, then generates demo records and eval rows that cover every route.
    It stops for a human review of the rule table before writing `rules.py`.

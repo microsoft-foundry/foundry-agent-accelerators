@@ -179,8 +179,8 @@ Before you use real data:
 - [ ] Verify the kill switch at dispatch and at the API; disabling a routine alone is not a business-write control.
 - [ ] Test that duplicate events do not duplicate business writes and that overdue work reaches a human without
   overwriting their decisions. Confirm the agent cannot see whether a record has been sampled for QA.
-- [ ] Complete a responsible AI impact assessment ([TRANSPARENCY_FAQ.md](../TRANSPARENCY_FAQ.md)).
+- [ ] Complete a responsible AI impact assessment ([transparency FAQ](transparency-faq.md)).
 
 See Microsoft's [indirect prompt injection guidance](https://learn.microsoft.com/security/zero-trust/sfi/defend-indirect-prompt-injection).
 
-Report vulnerabilities through [SECURITY.md](../SECURITY.md).
+Report vulnerabilities through [SECURITY.md](../../../SECURITY.md).

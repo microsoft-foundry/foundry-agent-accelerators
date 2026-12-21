@@ -321,10 +321,10 @@ not integrated here. For long-running work, see
 | Dispatch calls | `MAX_CONCURRENT_DISPATCH=4` | Limits parallel HTTP calls to `:dispatch_async`, not agent runs. |
 | Active agent runs | `MAX_INFLIGHT_AGENT_RUNS=4` | Shared Azure Table leases cap unfinished runs admitted through this API dispatcher across workers. Slots are reserved before queue receive, renewed every 30 seconds, and expire after 180 seconds without a heartbeat. Completion frees a slot; a crashed agent's slot is eventually reclaimed, and the run watchdog reclaims the slot of a run that exceeds `AGENT_RUN_TIMEOUT_SECONDS`. |
 | API replicas | 1 (dispatcher and sweeper are in-process) | Table-backed run slots and cooldown are shared across replicas. The sample still runs its dispatcher/sweeper in the API process; horizontal scaling needs the worker lifecycle split or leader election. |
-| Hosted agent | one session per record | Use the P95 routine duration from `perf/loadgen.py` output and model usage from the same model/region/grounding configuration. Do not infer throughput from another deployment. |
+| Hosted agent | one session per record | Use the P95 routine duration from `scripts/perf/loadgen.py` output and model usage from the same model/region/grounding configuration. Do not infer throughput from another deployment. |
 | Service Bus | Standard | Buffers queued events while all run slots are occupied or a model cooldown is active; it is not itself a model-quota limiter. Queue depth is the Service Bus `ActiveMessages` metric. |
 
-Use the isolated load probe in [perf/README.md](../perf/README.md) to measure P95 model tokens per routine run (`T`), model requests per routine run (`R`), and routine duration in seconds (`W`). The report matches usage to Foundry runs by response ID; only use it when the usage sample count is nonzero and the routine-run lookup succeeded. With model quota `TPM` and `RPM`, and a utilization target `u` (start at `0.7`), estimate a steady safe run rate:
+Use the isolated load probe in [scripts/perf/README.md](../scripts/perf/README.md) to measure P95 model tokens per routine run (`T`), model requests per routine run (`R`), and routine duration in seconds (`W`). The report matches usage to Foundry runs by response ID; only use it when the usage sample count is nonzero and the routine-run lookup succeeded. With model quota `TPM` and `RPM`, and a utilization target `u` (start at `0.7`), estimate a steady safe run rate:
 
 `lambda = u * min(TPM / T, RPM / R)` runs per minute.
 

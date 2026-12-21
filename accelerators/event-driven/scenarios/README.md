@@ -250,8 +250,8 @@ not change when you switch packs.
 
 ## Author a new pack
 
-The fastest way: in Copilot or Claude Code, use the **`new-scenario-pack`** skill (`.github/skills/new-scenario-pack/`)
-or the `new-scenario-pack` prompt, and describe the business. To do it by hand:
+The fastest way: in Copilot or Claude Code, use the **`event-driven-new-scenario-pack`** skill
+(`.claude/skills/event-driven-new-scenario-pack/` at the repository root), and describe the business. To do it by hand:
 
 ```powershell
 Copy-Item -Recurse scenarios/it-incident scenarios/loan-origination   # start from the closest pack

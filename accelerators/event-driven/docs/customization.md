@@ -9,8 +9,8 @@ This page covers **code-level** customization. For a whole new use case, see [ad
 > drift. To reuse what a customer already has (system of record, search index, event bus, agent), see
 > [composable-adoption.md](composable-adoption.md).
 
-> With an AI coding agent: the recipes below exist as prompts in `.github/prompts/` (Copilot) and `.claude/commands/`
-> (Claude Code), and bigger integration jobs as skills in `.github/skills/` and `.claude/skills/`.
+> With an AI coding agent: the recipes below and bigger integration jobs exist as `event-driven-*` skills in
+> [`.claude/skills/`](../../../.claude/skills/) at the repository root, which GitHub Copilot and Claude Code both load.
 > [AGENTS.md](../AGENTS.md) gives the agent the repo map and invariants.
 
 ## Where things live

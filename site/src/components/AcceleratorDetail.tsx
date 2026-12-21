@@ -98,7 +98,7 @@ function Detail({accelerator: acc}: {accelerator: Accelerator}) {
   const catalog = useCatalog();
   const list = (key: string, ids?: string[]) => ids?.map((i) => labelFor(catalog, key, i)).join(', ');
   const [org, repo] = catalog.repoUrl.replace('https://github.com/', '').split('/');
-  const codespacesUrl = `https://codespaces.new/${org}/${repo}?devcontainer_path=${acc.path}/.devcontainer/devcontainer.json`;
+  const codespacesUrl = `https://codespaces.new/${org}/${repo}?devcontainer_path=.devcontainer/${acc.id}/devcontainer.json`;
   const related = (acc.related ?? [])
     .map((id) => catalog.accelerators.find((a) => a.id === id))
     .filter(Boolean) as Accelerator[];

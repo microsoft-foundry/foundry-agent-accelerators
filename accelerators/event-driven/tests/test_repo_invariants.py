@@ -27,12 +27,12 @@ def test_offline_evals_pass():
     assert run_evals.gate(report["metrics"], run_evals.thresholds()) == []
 
 
-def test_agent_skills_are_mirrored_for_copilot_and_claude():
-    gh = {p.relative_to(ROOT / ".github/skills"): p.read_bytes() for p in (ROOT / ".github/skills").rglob("SKILL.md")}
-    cl = {p.relative_to(ROOT / ".claude/skills"): p.read_bytes() for p in (ROOT / ".claude/skills").rglob("SKILL.md")}
-    assert gh and gh == cl, "edit .github/skills/<name>/SKILL.md and copy it to .claude/skills/<name>/"
-    for text in gh.values():
-        assert re.match(rb"---\r?\nname: [a-z0-9-]+\r?\ndescription: .+\r?\n---", text)
+def test_agent_skills_have_valid_frontmatter():
+    skills = sorted((ROOT.parents[1] / ".claude/skills").glob("event-driven-*/SKILL.md"))
+    assert skills, "event-driven skills live in .claude/skills/event-driven-<name>/ at the repository root"
+    for path in skills:
+        match = re.match(rb"---\r?\nname: ([a-z0-9-]+)\r?\ndescription: .+\r?\n---", path.read_bytes())
+        assert match and match.group(1).decode() == path.parent.name, path
 
 
 def test_azure_yaml_agent_name_matches_scenario_pack():
