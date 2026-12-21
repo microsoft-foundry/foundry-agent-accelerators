@@ -110,7 +110,7 @@ system performs in production.
 To select another pack before deploying, run `python scripts/select_scenario.py it-incident` from
 the repo root. For a deployed environment, follow the [live-switch instructions](scenarios/README.md#switch-scenarios).
 To build your own, use the [adaptation guide](docs/adapt-to-your-scenario.md) or open the repo in your
-coding assistant and use the **new-scenario-pack** skill.
+coding assistant and use the **event-driven-new-scenario-pack** skill.
 
 Each pack also includes an **event generator** (`console/scenarios.py`) that creates realistic synthetic
 records for that use case, so you don't need real data to see the workflow run. In the operator console, run a
@@ -118,7 +118,7 @@ single scenario, or use **Business outcomes → Simulate traffic** to
 [send a batch of up to 100 events](docs/operations.md#populate-the-simulated-cohort) through the live pipeline.
 The batch can also simulate reviewer approvals and corrections, so the dashboard fills with auto-routed,
 reviewed, and re-routed work. When you build your own pack, its generator drives this traffic too. For load
-testing, use the [load generator](perf/README.md).
+testing, use the [load generator](scripts/perf/README.md).
 
 These events land in a simulated system of record that enforces the pack's rules and approvals. The
 [composable adoption guide](docs/composable-adoption.md) shows how to bring your own system of record,
@@ -136,9 +136,10 @@ event source, or knowledge base.
 
 ## Contributing and support
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). This sample is provided as-is
-under the [MIT License](LICENSE) and is not an officially supported Microsoft product.
+See the repository [contribution guide](../../CONTRIBUTING.md) and [security policy](../../SECURITY.md). For how
+identities, authorization, guardrails and network options work here, see [security](docs/security.md). This sample
+is provided as-is under the [MIT License](../../LICENSE) and is not an officially supported Microsoft product.
 
 ## Responsible AI
 
-See the [transparency FAQ](TRANSPARENCY_FAQ.md) for intended uses, limitations, and evaluation results.
+See the [transparency FAQ](docs/transparency-faq.md) for intended uses, limitations, and evaluation results.

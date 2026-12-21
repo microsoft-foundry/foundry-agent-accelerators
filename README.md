@@ -72,13 +72,13 @@ only when the evidence supports it, and keep human review for higher-risk decisi
 These are reference implementations, not turnkey production deployments. Before connecting real
 workloads, review [security](accelerators/event-driven/docs/security.md),
 [production readiness](accelerators/event-driven/docs/production-readiness.md), and the
-[responsible AI FAQ](accelerators/event-driven/TRANSPARENCY_FAQ.md).
+[responsible AI FAQ](accelerators/event-driven/docs/transparency-faq.md).
 
 ## Contributing and support
 
 Search [GitHub Issues](https://github.com/microsoft-foundry/foundry-agent-accelerators/issues) for
-known problems or to report a bug or suggest an improvement. For an event-driven contribution, see the
-[contribution guide](accelerators/event-driven/CONTRIBUTING.md). Report vulnerabilities privately
+known problems or to report a bug or suggest an improvement. To contribute, see the
+[contribution guide](CONTRIBUTING.md). Report vulnerabilities privately
 using the [security policy](SECURITY.md). The repository is available under the [MIT License](LICENSE).
 
 This project welcomes contributions and suggestions. Most contributions require you to agree to a

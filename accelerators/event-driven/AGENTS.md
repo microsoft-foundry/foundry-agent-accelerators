@@ -41,10 +41,10 @@ seams below. Edit the pack, never the copies** (`--check` and `tests/test_scenar
 | `scripts/hooks/` | azd `preprovision` (clear stale API image and agent identity), `predown` (confirmed Foundry cleanup for dedicated deployments), `postprovision` (verify event subscription; seed reminder toolbox, Foundry IQ knowledge base (pruning stale sections) and knowledge toolbox) and `postdeploy` (bootstrap agent identity roles, health/readiness check) | deployment lifecycle |
 | `scripts/select_iac.py` / `select_scenario.py` | Switch Bicep <-> Terraform / switch the active scenario pack | |
 | `evals/` | `dataset.jsonl` (*copy of the active pack's*; one row per scenario), `eval.yaml` (thresholds), `run_evals.py` (offline + `--live`, opt-in `--foundry` report via `foundry_evals.py`) | add a case per new behavior, in the pack |
-| `.github/skills/`, `.claude/skills/` | Agent skills: `new-scenario-pack`, `connect-system-of-record`, `bring-your-own-knowledge`, `add-event-source` (mirrored, tested) | |
+| `../../.claude/skills/event-driven-*` | Agent skills at the repository root (Copilot and Claude Code both load `.claude/skills/`): task recipes and bigger integration jobs | |
 | `docs/` | Human docs; [options.md](docs/options.md) lists every setting; [composable-adoption.md](docs/composable-adoption.md) for brownfield | keep in sync |
 
-## Commands (all verified; run from repo root)
+## Commands (all verified; run from `accelerators/event-driven`)
 
 ```powershell
 python -m venv .venv
@@ -82,22 +82,23 @@ python src/console/server.py                           # operator console on htt
 10. **Packs are the source of truth.** Domain changes go in `scenarios/<pack>/`; core changes must keep every pack
     passing `tests/test_scenarios.py` (the core never hard-codes a pack's routes; use the pack hooks).
 
-## Common tasks (step-by-step prompts)
+## Common tasks (agent skills)
 
-Reusable task prompts live in `.github/prompts/` (Copilot: `/` in chat) and `.claude/commands/` (Claude Code: `/`):
+Step-by-step skills live in `.claude/skills/` at the repository root. GitHub Copilot and Claude Code load them on
+demand (or invoke one with `/` in chat):
 
-| Task | Prompt |
+| Task | Skill |
 |---|---|
-| Re-target to a new use case or industry | `new-scenario-pack` (prompt, command and skill share the name) |
-| Add or change a route | `add-route` |
-| Swap the model | `swap-model` |
-| Switch Bicep <-> Terraform | `switch-iac` |
-| Turn on Foundry IQ (Azure AI Search) grounding | `enable-foundry-iq` |
-| Turn on private networking | `enable-private-networking` |
-| Add an eval case / investigate a failing eval | `add-eval-case` |
-
-Agent skills (`.github/skills/`, mirrored in `.claude/skills/`) load on demand for bigger integration jobs:
-`new-scenario-pack`, `connect-system-of-record`, `bring-your-own-knowledge`, `add-event-source`.
+| Re-target to a new use case or industry | `event-driven-new-scenario-pack` |
+| Add or change a route | `event-driven-add-route` |
+| Swap the model | `event-driven-swap-model` |
+| Switch Bicep <-> Terraform | `event-driven-switch-iac` |
+| Turn on Foundry IQ (Azure AI Search) grounding | `event-driven-enable-foundry-iq` |
+| Turn on private networking | `event-driven-enable-private-networking` |
+| Add an eval case / investigate a failing eval | `event-driven-add-eval-case` |
+| Connect a real system of record | `event-driven-connect-system-of-record` |
+| Ground on your own knowledge | `event-driven-bring-your-own-knowledge` |
+| Trigger from a new event source | `event-driven-add-event-source` |
 
 ## Do / don't
 

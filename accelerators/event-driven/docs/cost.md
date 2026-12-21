@@ -89,7 +89,7 @@ so another developer can reproduce it.
 
 ## Cost levers
 
-- **Model choice:** use the [swap-model recipe](../.github/prompts/swap-model.prompt.md), then run the live evals
+- **Model choice:** use the [swap-model skill](../../../.claude/skills/event-driven-swap-model/SKILL.md), then run the live evals
   before adopting a cheaper model.
 - **Grounding:** `bundled` avoids provisioning Azure AI Search; Foundry IQ adds search resources and may change token
   usage. Measure both with the same dataset rather than assuming a ratio.

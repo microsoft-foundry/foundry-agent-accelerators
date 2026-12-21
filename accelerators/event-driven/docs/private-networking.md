@@ -64,7 +64,7 @@ Entra identity. To reach the fully private topology shown in Option 2 for produc
   `pe-ampls-<env>` and the Azure Monitor Private DNS zones (`monitor`, `oms.opinsights`, `ods.opinsights`, `agentsvc`).
 - **Foundry:** set `publicNetworkAccess: Disabled` and run `azd deploy` from a VNet-hosted CI runner or jump box.
 
-Use the `enable-private-networking` recipe (`.github/prompts/enable-private-networking.prompt.md`) with an AI coding agent
+Use the `event-driven-enable-private-networking` skill (`.claude/skills/` at the repository root) with an AI coding agent
 to make these changes in both IaC flavors.
 
 ## Operating a private deployment
